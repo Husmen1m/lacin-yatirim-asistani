@@ -1,0 +1,69 @@
+{
+  "total_videos": 481,
+  "total_hours": 86.8,
+  "total_chars": 4103619,
+  "video_types": {
+    "long_lesson": 315,
+    "short": 107,
+    "screen_tutorial": 59
+  },
+  "pillar_primary_counts": {
+    "00_genel_diger": 18,
+    "01_zihniyet_vade_karakter": 299,
+    "02_butce_borc_gelir_silahi": 25,
+    "03_acil_durum_ve_yedek_akce": 2,
+    "04_dolar_bazli_degerleme_teknik": 38,
+    "05_avci_toplayici_alis_cesitlendirme": 10,
+    "06_kademeli_satis_sifir_maliyet": 8,
+    "07_fon_sepeti_ve_bes": 9,
+    "08_altin_gumus_platin_parite": 22,
+    "09_eurobond_temettu_toprak_kripto": 31,
+    "10_finansal_ozgurluk_matematigi": 19
+  },
+  "pillar_mention_counts": {
+    "01_zihniyet_vade_karakter": 446,
+    "02_butce_borc_gelir_silahi": 178,
+    "03_acil_durum_ve_yedek_akce": 41,
+    "04_dolar_bazli_degerleme_teknik": 169,
+    "05_avci_toplayici_alis_cesitlendirme": 187,
+    "06_kademeli_satis_sifir_maliyet": 124,
+    "07_fon_sepeti_ve_bes": 69,
+    "08_altin_gumus_platin_parite": 164,
+    "09_eurobond_temettu_toprak_kripto": 187,
+    "10_finansal_ozgurluk_matematigi": 224
+  },
+  "pillar_high_relevance_counts": {
+    "01_zihniyet_vade_karakter": 403,
+    "02_butce_borc_gelir_silahi": 54,
+    "03_acil_durum_ve_yedek_akce": 6,
+    "04_dolar_bazli_degerleme_teknik": 70,
+    "05_avci_toplayici_alis_cesitlendirme": 60,
+    "06_kademeli_satis_sifir_maliyet": 28,
+    "07_fon_sepeti_ve_bes": 26,
+    "08_altin_gumus_platin_parite": 81,
+    "09_eurobond_temettu_toprak_kripto": 70,
+    "10_finansal_ozgurluk_matematigi": 39
+  },
+  "top_resources": {
+    "Warren Buffett": 54,
+    "TradingView": 32,
+    "Dave Ramsey": 28,
+    "Şenay Akkurt": 15,
+    "Eckhart Tolle / Şimdinin Gücü": 14,
+    "Mert Başaran": 14,
+    "Malcolm Gladwell / Blink": 14,
+    "Metin Altın": 13,
+    "Benjamin Graham / Akıllı Yatırımcı": 12,
+    "Robert Kiyosaki / Zengin Baba Yoksul Baba": 12,
+    "TEFAS / BEFAS": 10,
+    "temettühisseleri.com": 8,
+    "Nassim Taleb / Siyah Kuğu": 6,
+    "Morgan Housel / Paranın Psikolojisi": 5,
+    "Peter Lynch": 5,
+    "Ray Dalio": 2,
+    "Charlie Munger": 2,
+    "Seinfeld / George Costanza": 1,
+    "Napoleon Hill / Düşün ve Zengin Ol": 1,
+    "And Mehmet Çetin": 1
+  }
+}

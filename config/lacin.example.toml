@@ -1,0 +1,78 @@
+# Laçin Arıkan Kişisel Yatırım Asistanı — Yapılandırma Şablonu
+# Bu dosyayı config/lacin.toml olarak kopyalayıp [KULLANICI_DOLDURACAK] alanlarını doldurun.
+# Tüm parasal ve oransal alanlar hassasiyet için ondalık string olarak tutulur.
+
+[profile]
+name = "[KULLANICI_DOLDURACAK]"           # Örn. "Hüseyin — Uzun Vade Portföyü"
+base_currency = "USD"
+horizon_years = 5                         # R-01-01 varsayılan: 5 (uzun vizyon: 10)
+allow_leverage = false                    # R-01-03 kesin sabit: false
+allow_auto_stop_loss = false              # R-05-03 uzun vadede kapalı: false
+
+[budget_and_freedom]
+monthly_net_income_usd = "0.00"           # [KULLANICI_DOLDURACAK] Net aylık hane geliri (USD)
+min_savings_rate = "0.15"                 # R-02-01 Laçin varsayılanı: %15
+monthly_expense_usd = "1500.00"           # [KULLANICI_DOLDURACAK] Aylık gider (USD)
+freedom_multiplier = 300                  # R-10-01 Laçin varsayılanı: 300 (alternatif: 200 / 400)
+safe_withdrawal_rate = "0.04"             # R-10-01 yıllık %4 kuralı
+
+[reserves]
+short_term_emergency_usd = "2500.00"      # R-03-01 güncel 2026 referansı ($1.000-$3.000)
+long_term_emergency_months_min = 3        # R-03-01 alt sınır: 3 ay
+long_term_emergency_months_max = 6        # R-03-01 üst sınır: 6 ay
+opportunity_fund_min_ratio = "0.25"       # R-03-02 alt sınır: %25
+opportunity_fund_target_ratio = "0.30"    # R-03-02 hedef: %30
+opportunity_fund_tranche_ratio = "0.05"   # R-03-02 tek dilim örneği: %5
+
+[allocation_one_third]
+# R-02-02: Yatırımlık sermayenin yaklaşık 1/3 dağılımı
+equity_and_funds_target = "0.3333"
+real_assets_target = "0.3333"
+opportunity_fund_target = "0.3334"
+tolerance_band = "0.08"                   # Mühendislik normalleştirmesi: +/-%8
+
+[valuation]
+annual_usd_inflation_rate = "0.03"        # R-04-01 yıllık %3 USD enflasyonu
+default_commission_rate = "0.002"         # Aracı kurum komisyonu (örn. binde 2)
+default_bsmv_rate = "0.05"                # Komisyon üzerinden %5 BSMV
+
+[hunter_gatherer]
+# R-05-01: Hedef USD bandına göre kademeli lot çarpanları
+deadband_pct = "0.02"
+upper_step_1_pct = "0.10"
+upper_step_1_mult = "0.90"
+upper_step_2_pct = "0.20"
+upper_step_2_mult = "0.75"
+upper_hard_stop_pct = "0.30"
+lower_step_1_pct = "-0.20"
+lower_step_1_mult = "1.25"
+lower_step_2_pct = "-0.30"
+lower_step_2_mult = "1.40"
+lower_step_3_pct = "-0.50"
+lower_step_3_mult = "1.60"
+single_equity_max_weight = "0.10"         # R-05-02 yoğunlaşma uyarısı
+
+[staged_sell]
+# R-06-01: %10 / %15 / %20 / %25 = %70 çıkış, %30 sıfır maliyetli kalan
+tranches = ["0.10", "0.15", "0.20", "0.25"]
+min_real_usd_multiple = "2.0"
+classic_target_multiple = "3.0"
+
+[funds_and_bes]
+monthly_fund_budget_usd = "0.00"          # [KULLANICI_DOLDURACAK] Aylık 9-fon bütçesi (USD)
+fund_min_weight = "0.04"
+fund_max_weight = "0.35"
+bes_account_count = 4                     # R-07-02 Laçin: 3-4 hesap
+bes_max_rebalances_per_year = 3           # R-07-02 yılda maks. 2-3 değişiklik
+bes_state_contribution_rate = "0.20"      # R-07-02 güncel 2026 oranı: %20
+bes_monthly_contribution_usd = "0.00"     # [KULLANICI_DOLDURACAK] (Laçin örneği: $500-$600)
+
+[metals_and_eurobond]
+xau_xag_alert_ratio = "90.0"              # R-08-01 erken izleme
+xau_xag_gold_to_silver_ratio = "100.0"    # R-08-01 altından gümüşe geçiş
+xau_xag_silver_to_gold_safe = "60.0"      # R-08-01 sağlamcı altına dönüş
+xau_xag_silver_to_gold_agg = "50.0"       # R-08-01 agresif altına dönüş
+xpt_xau_accumulate_ratio = "0.45"         # R-08-02 yapılandırılabilir normalleştirme
+xpt_xau_take_profit_ratio = "0.75"        # R-08-02 yapılandırılabilir normalleştirme
+eurobond_min_reinvest_ratio = "0.50"      # R-09-01 kuponun en az %50'si yeniden yatırım
+crypto_max_portfolio_ratio = "0.05"       # R-09-02 küçük risk payı üst sınırı

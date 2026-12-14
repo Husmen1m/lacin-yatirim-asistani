@@ -1,0 +1,31 @@
+# Secrets
+.env
+.env.*
+
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Local SQLite databases & scraped source transcripts
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/sources/
+kaynaklar/
+
+# Frontend dependencies & build
+web/node_modules/
+web/dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Transcript tool cache
+tools/transkript/.cache/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/

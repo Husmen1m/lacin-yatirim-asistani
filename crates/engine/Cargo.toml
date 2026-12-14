@@ -1,0 +1,18 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chrono.workspace = true
+domain.workspace = true
+hex.workspace = true
+ledger.workspace = true
+rules.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+sha2.workspace = true
+thiserror.workspace = true

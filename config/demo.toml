@@ -1,0 +1,120 @@
+# Sentetik Gerçekçi Demo Profili — Uçtan Uca Test ve Simülasyon İçin
+# Tüm sayısal varsayılanlar rules/lacin-rules-v1.yaml ile uyumludur.
+
+[profile]
+name = "Demo — Laçin Yol A Referans Portföyü"
+base_currency = "USD"
+horizon_years = 5
+allow_leverage = false
+allow_auto_stop_loss = false
+
+[budget_and_freedom]
+monthly_net_income_usd = "3000.00"
+min_savings_rate = "0.15"
+monthly_expense_usd = "1500.00"
+freedom_multiplier = 300                  # Hedef: $450.000
+safe_withdrawal_rate = "0.04"
+
+[reserves]
+short_term_emergency_usd = "2500.00"
+long_term_emergency_months_min = 3
+long_term_emergency_months_max = 6
+opportunity_fund_min_ratio = "0.25"
+opportunity_fund_target_ratio = "0.30"
+opportunity_fund_tranche_ratio = "0.05"
+
+[allocation_one_third]
+equity_and_funds_target = "0.3333"
+real_assets_target = "0.3333"
+opportunity_fund_target = "0.3334"
+tolerance_band = "0.08"
+
+[valuation]
+annual_usd_inflation_rate = "0.03"
+default_commission_rate = "0.002"
+default_bsmv_rate = "0.05"
+
+[hunter_gatherer]
+deadband_pct = "0.02"
+upper_step_1_pct = "0.10"
+upper_step_1_mult = "0.90"
+upper_step_2_pct = "0.20"
+upper_step_2_mult = "0.75"
+upper_hard_stop_pct = "0.30"
+lower_step_1_pct = "-0.20"
+lower_step_1_mult = "1.25"
+lower_step_2_pct = "-0.30"
+lower_step_2_mult = "1.40"
+lower_step_3_pct = "-0.50"
+lower_step_3_mult = "1.60"
+single_equity_max_weight = "0.10"
+
+[staged_sell]
+tranches = ["0.10", "0.15", "0.20", "0.25"]
+min_real_usd_multiple = "2.0"
+classic_target_multiple = "3.0"
+
+[funds_and_bes]
+monthly_fund_budget_usd = "450.00"
+fund_min_weight = "0.04"
+fund_max_weight = "0.35"
+bes_account_count = 4
+bes_max_rebalances_per_year = 3
+bes_state_contribution_rate = "0.20"
+bes_monthly_contribution_usd = "500.00"
+
+[metals_and_eurobond]
+xau_xag_alert_ratio = "90.0"
+xau_xag_gold_to_silver_ratio = "100.0"
+xau_xag_silver_to_gold_safe = "60.0"
+xau_xag_silver_to_gold_agg = "50.0"
+xpt_xau_accumulate_ratio = "0.45"
+xpt_xau_take_profit_ratio = "0.75"
+eurobond_min_reinvest_ratio = "0.50"
+crypto_max_portfolio_ratio = "0.05"
+
+[[watchlist.bist]]
+symbol = "EREGL"
+target_buy_usd = "1.00"
+base_monthly_qty = "100"
+target_exit_multiple = "3.0"
+
+[[watchlist.bist]]
+symbol = "AKSEN"
+target_buy_usd = "1.50"
+base_monthly_qty = "80"
+target_exit_multiple = "3.0"
+
+[[watchlist.bist]]
+symbol = "SASA"
+target_buy_usd = "0.06"
+base_monthly_qty = "1000"
+target_exit_multiple = "3.5"
+
+[[watchlist.funds]]
+symbol = "FON_TEMETTU_1"
+category = "dividend"
+[[watchlist.funds]]
+symbol = "FON_TEMETTU_2"
+category = "dividend"
+[[watchlist.funds]]
+symbol = "FON_HISSE_1"
+category = "equity"
+[[watchlist.funds]]
+symbol = "FON_HISSE_2"
+category = "equity"
+[[watchlist.funds]]
+symbol = "FON_SERBEST_1"
+category = "free"
+[[watchlist.funds]]
+symbol = "FON_SERBEST_2"
+category = "free"
+[[watchlist.funds]]
+symbol = "FON_DOVIZ_1"
+category = "fx_debt"
+[[watchlist.funds]]
+symbol = "FON_KIYMETLI_1"
+category = "precious_metals"
+[[watchlist.funds]]
+symbol = "FON_KARMA_1"
+category = "mixed"

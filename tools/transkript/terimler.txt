@@ -1,0 +1,275 @@
+# Kanal ve finans terimleri sözlüğü (her satır bir terim/ifade; # ile başlayan satırlar yorumdur)
+# Her 5 videoluk kontrolde yeni telaffuz kayması görülürse doğru hâli buraya eklenir.
+
+# Kanal / konuşmacı
+Laçin Arıkan
+Laçin
+Uğur Ziya Şimşek
+mağara adamı
+pimpirikli
+pimpirikus
+şuurlu
+güdülmek
+adım adım yatırım
+finansal özgürlük
+yatırımcı karakteri
+servet yönetimi
+acil durum fonu
+fırsat fonu
+mavi hap
+kırmızı hap
+Polyanna
+Braveheart
+peyderpey
+Datça
+Ray Dalio
+Dave Ramsey
+Robert Kiyosaki
+Zengin Baba Yoksul Baba
+Cihat Dede
+Şenay Akkurt
+Raquel
+Ra Healing
+regresyon
+Bass Bariton
+Metin Altın
+Byron Katie
+Eckhart Tolle
+Morgan Housel
+Paranın Psikolojisi
+Radyo Voyage
+hasbelkader
+Benjamin Graham
+Akıllı Yatırımcı
+Charlie Munger
+Tuncay Turşucu
+Selçuk Gönençler
+Devrim Akyıl
+Daniel Kahneman
+Malcolm Gladwell
+Zülfü Livaneli
+John Gray
+Wizard of Lies
+Honda Accord
+Çiftlik Bank
+Mert Başaran
+Erman Toroğlu
+Cem Yılmaz
+Ayhan Sicimoğlu
+And Çetin
+Aslan Batur
+Kaşif'in Günlüğü
+Kadir S
+Berkshire Hathaway
+old money
+naçizane
+bodoslama
+İncesaz
+chart
+otopilot
+rat race
+ceteris paribus
+topla baba topla
+aktar baba aktar
+ekle baba ekle
+clickbait
+Bernie Madoff
+
+# Piyasa ve enstrümanlar
+BIST
+Borsa İstanbul
+XU100
+XU030
+S&P 500
+Nasdaq
+MSCI
+CDS
+temerrüt
+KAP
+SPK
+TEFAS
+BEFAS
+BES
+BES'te
+Takasbank
+TMSF
+PPF
+stopaj
+ETF
+Eurobond
+ISIN
+temiz fiyat
+kirli fiyat
+kupon ödemesi
+fiat money
+ALTIN.S1
+emtia
+emtiada
+ons altın
+gram altın
+gümüş
+platin
+paladyum
+temettü
+temettü fonu
+fon sepeti
+hisse senedi
+gözaltı piyasası
+Türk Hava Yolları
+Pegasus
+SASA
+Tüpraş
+Koç Holding
+Sabancı Holding
+Ford Otosan
+Enka İnşaat
+Şişecam
+BİM
+İşmen
+Astor
+Alfas
+Reeder
+Tera
+Vişne Madencilik
+Kontrolmatik
+Vestel
+Bitcoin
+Ethereum
+Solana
+dolar
+euro
+
+# Strateji ve teknik kavramlar
+dolar bazlı grafik
+testere piyasası
+kademeli alış
+kademeli satış
+Dollar Cost Averaging
+sıfır maliyet
+hediyenin hediyesinin hediyesi
+çanak
+price action
+Fibonacci
+retracement
+intrinsic value
+içsel değer
+defter değeri
+piyasa değeri
+ağırlık merkezi
+alokasyon
+valör
+döngü
+bileşik getiri
+CAGR
+compounding
+kartopu etkisi
+altın gümüş rasyosu
+endeks mühendisliği
+boğa tuzağı
+ayı tuzağı
+işlem hacmi
+bilgi asimetrisi
+market maker
+piyasa yapıcı
+tahtacı
+dead cat bounce
+fırsat maliyeti
+halka arz
+indikatör
+stop loss
+zarar kes
+margin call
+likide olmak
+spot piyasa
+kaldıraçlı işlem
+kredili işlem
+destek
+direnç
+lot
+bilanço
+F/K
+PD/DD
+Shiller CAPE
+RSI
+MACD
+EMA
+Kaufman
+KAMA
+TradingView
+hareketli ortalama
+golden cross
+death cross
+day trade
+swing trade
+FOMO
+tüyo
+punch card
+window dressing
+vitrin düzenlemesi
+Warren Buffett
+enflasyon
+faiz
+devalüasyon
+carry trade
+Temettü Nedir
+OSB
+clawback
+intikam trade'i
+yüzde dört kuralı
+baz etkisi
+boca etmek
+Yemeksepeti
+Thodex
+Ponzi
+TLY
+nitelikli yatırımcı
+serbest fon
+izahname
+üstel hareketli ortalama
+side hustle
+BofA
+Doğan Cüceloğlu
+Peter Lynch
+spek
+Üstün Dökmen
+Selamlar millet
+Ramsey Solutions
+KKM
+5 adım stratejisi
+sidik yarışı
+müko
+Kiyosaki
+Hasan Can
+J.P. Morgan
+Şarık Tara
+Vehbi Koç
+Hüsnü Özyeğin
+Rahmi Koç
+OPM
+Ayşe Balıbey
+Kaan Sekban
+Gömercin Kuşları
+hedge fund
+hisse senedi yoğun fon
+Gary Chapman
+5 Sevgi Dili
+minor correction
+ChatGPT
+kira sertifikası
+Hızlı ve Yavaş Düşünme
+Banker Kastelli
+ATH
+all-time high
+Ripple
+XRP
+enflasyon muhasebesi
+kompetan
+duayen
+GYO
+SEC
+BES'ten
+BES'teki
+tukaka
+Ahmet Mergen
+Richard Fain
+temettühisseleri.com
