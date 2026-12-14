@@ -76,7 +76,7 @@ export async function renderRadarScreen(
           <label for="wl-sym">Hisse Kodu</label>
           <span class="hint">BIST veya ABD kodu</span>
           <input id="wl-sym" name="symbol" type="text" required pattern="[A-Za-z0-9._\\-]{1,15}" placeholder="Hisse kodu..." data-error="err-wl-sym" />
-          <div id="err-wl-sym" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Geçerli bir hisse kodu girin.</div>
+          <div id="err-wl-sym" class="error-msg"><span role="img" aria-label="Hata"></span>Geçerli bir hisse kodu girin.</div>
         </div>
         <div class="field">
           <label for="wl-mkt">Piyasa</label>

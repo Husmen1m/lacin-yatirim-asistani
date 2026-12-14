@@ -56,7 +56,7 @@ export async function renderApprovalsScreen(
     <section class="card">
       <h2>
         <span>SHA-256 Hash Zincirli Denetim Kaydı (<code>audit_log</code>)</span>
-        <span class="status-pill ${auditData.chain_valid ? "ok" : "danger"}">${auditData.chain_valid ? `✓ ZİNCİR GEÇERLİ (${auditData.total_events} olay)` : "✗ BÜTÜNLÜK HATASI"}</span>
+        <span class="status-pill ${auditData.chain_valid ? "ok" : "danger"}"><span class="status-dot" aria-hidden="true"></span><span>${auditData.chain_valid ? `ZİNCİR GEÇERLİ (${auditData.total_events} olay)` : "BÜTÜNLÜK HATASI"}</span></span>
       </h2>
       <p class="kpi-sub" style="margin-bottom:.7rem;">Son Hash: <code class="mono hash-code">${esc(auditData.latest_hash)}</code></p>
       <div tabindex="0" role="region" aria-labelledby="audit-caption" class="table-wrapper">

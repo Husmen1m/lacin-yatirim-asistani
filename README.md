@@ -1,4 +1,4 @@
-# Laçin Arıkan — Kişisel Yatırım Karar Destek Sistemi & Tek Binary Web Kokpit (Yol A)
+# Laçin Yatırım Asistanı — Tek Binary Kişisel Yatırım Karar Destek Kokpiti
 
 > **Uyarı & Bağımsızlık Feragatnamesi:**
 > - Bu yazılım **Laçin Arıkan ile bağlantılı resmi bir ürün değildir**; halka açık eğitim içeriklerinden esinlenilerek hazırlanmış bağımsız, kişisel bir araçtır.
@@ -73,7 +73,7 @@ Tarayıcıda **`http://127.0.0.1:3080`** adresini açın. (Çevrimdışı test i
 │   ├── rules/                           # rules/lacin-rules-v1.yaml yükleyici ve doğrulayıcı
 │   ├── ledger/                          # FIFO defter, %3 USD enflasyonlu reel maliyet, 300× FÖ
 │   ├── engine/                          # Avcı-Toplayıcı, 4-kademe satış, 9-fon, BES, metal pariteleri, hash zinciri
-│   ├── simulator/                       # Lump-Sum vs Laçin Yol A tarihsel backtest
+│   ├── simulator/                       # Lump-Sum vs Laçin Yatırım Asistanı tarihsel backtest
 │   ├── store/                           # SQLite WAL + sqlx migrasyonları + demo seed
 │   ├── data/                            # Canlı Yahoo Finance / Google News RSS / BIST & ABD veri adaptörü
 │   ├── rag/                             # Yerel SQLite FTS5 Türkçe transkript arama motoru

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Real Local Dexter Research Runner for Laçin Yol A Web Kokpit.
+ * Real Local Dexter Research Runner for Laçin Yatırım Asistanı.
  * Loads Dexter's authentic SOUL.md and executes Dexter's real read-only research tools
  * (web_search) plus dexter-proxy / Gemini (gemini-3-flash-preview with thinkingBudget: 4096).
  */

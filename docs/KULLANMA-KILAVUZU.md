@@ -1,4 +1,4 @@
-# Laçin Yol A — Nasıl Kullanılır? (Son Kullanıcı Rehberi)
+# Laçin Yatırım Asistanı — Nasıl Kullanılır? (Son Kullanıcı Rehberi)
 
 > **Önemli Not & Bağımsızlık Feragatnamesi:**
 > - Bu uygulama **Laçin Arıkan ile bağlantılı resmi bir ürün değildir**; halka açık içeriklerden esinlenen bağımsız ve kişisel bir karar destek aracıdır.

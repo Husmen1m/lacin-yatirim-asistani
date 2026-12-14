@@ -42,25 +42,25 @@ export async function renderHunterScreen(
             <datalist id="hg-wl-list">
               ${bistWatch.map((w) => `<option value="${esc(w.symbol)}"></option>`).join("")}
             </datalist>
-            <div id="err-hg-sym" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Geçerli bir sembol girin.</div>
+            <div id="err-hg-sym" class="error-msg"><span role="img" aria-label="Hata"></span>Geçerli bir sembol girin.</div>
           </div>
           <div class="field">
             <label for="hg-curr">Güncel Fiyat (USD)</label>
             <span class="hint">Anlık veya test fiyatı</span>
             <input id="hg-curr" name="current_usd" type="text" inputmode="decimal" value="${esc(defaultCurrent)}" required pattern="^[0-9]+(\\.[0-9]+)?$" placeholder="Örn: 1.20" data-error="err-hg-curr" />
-            <div id="err-hg-curr" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Pozitif USD fiyat girin.</div>
+            <div id="err-hg-curr" class="error-msg"><span role="img" aria-label="Hata"></span>Pozitif USD fiyat girin.</div>
           </div>
           <div class="field">
             <label for="hg-target">Hedef Alım Bandı (USD)</label>
             <span class="hint">5Y dip / toplama hedefi</span>
             <input id="hg-target" name="target_buy_usd" type="text" inputmode="decimal" value="${esc(defaultTarget)}" required pattern="^[0-9]+(\\.[0-9]+)?$" placeholder="Örn: 1.50" data-error="err-hg-target" />
-            <div id="err-hg-target" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Pozitif hedef fiyat girin.</div>
+            <div id="err-hg-target" class="error-msg"><span role="img" aria-label="Hata"></span>Pozitif hedef fiyat girin.</div>
           </div>
           <div class="field">
             <label for="hg-base">Taban Aylık Lot</label>
             <span class="hint">Bant içi 1.0× standart adet</span>
             <input id="hg-base" name="base_monthly_qty" type="text" inputmode="decimal" value="${esc(defaultBaseQty)}" required pattern="^[0-9]+(\\.[0-9]+)?$" placeholder="Örn: 100" data-error="err-hg-base" />
-            <div id="err-hg-base" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Pozitif lot sayısı girin.</div>
+            <div id="err-hg-base" class="error-msg"><span role="img" aria-label="Hata"></span>Pozitif lot sayısı girin.</div>
           </div>
           <div class="field">
             <button type="submit" class="btn btn-primary">Lot Önerisini Hesapla</button>
@@ -100,7 +100,7 @@ export async function renderHunterScreen(
                   <label for="ss-price">Test Satış Fiyatı USD (Opsiyonel)</label>
                   <span class="hint">Boş bırakılırsa güncel piyasa fiyatı</span>
                   <input id="ss-price" name="override_price_usd" type="text" inputmode="decimal" placeholder="Opsiyonel test fiyatı" pattern="^([0-9]+(\\.[0-9]+)?)?$" data-error="err-ss-price" />
-                  <div id="err-ss-price" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Geçerli ondalık USD fiyat girin.</div>
+                  <div id="err-ss-price" class="error-msg"><span role="img" aria-label="Hata"></span>Geçerli ondalık USD fiyat girin.</div>
                 </div>
                 <div class="field">
                   <button type="submit" class="btn btn-good">Satış &amp; Sıfır Maliyet Simüle Et</button>

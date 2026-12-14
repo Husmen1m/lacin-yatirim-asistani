@@ -578,7 +578,7 @@ YANITINI YALNIZCA GEÇERLİ BİR JSON NESNESİ OLARAK VER (başka metin veya mar
         if let Some(parsed) = parse_llm_advisor_json(&raw) {
             return AdvisorOpinion {
                 advisor_name: "Laçin Asistanı".to_owned(),
-                role_subtitle: "Laçin Yol A Kriterleri · Dolar Bazlı Döngü & Kademeli Strateji"
+                role_subtitle: "Laçin Yatırım Asistanı Kriterleri · Dolar Bazlı Döngü & Kademeli Strateji"
                     .to_owned(),
                 provider,
                 tools_used: tools,

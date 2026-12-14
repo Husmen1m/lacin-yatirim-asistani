@@ -16,6 +16,20 @@ let lastMarket = "AUTO";
 let lastModelProfile = "auto";
 let lastQuestion = "";
 
+export function setCouncilQuickQuery(raw: string): void {
+  const trimmed = raw.trim();
+  if (!trimmed) return;
+  if (/^[A-Za-z0-9._\-]{1,15}$/.test(trimmed)) {
+    lastSymbol = trimmed.toUpperCase();
+  } else {
+    const firstToken = trimmed.split(/\s+/)[0] ?? "";
+    if (/^[A-Za-z0-9._\-]{2,10}$/.test(firstToken) && firstToken === firstToken.toUpperCase()) {
+      lastSymbol = firstToken;
+    }
+    lastQuestion = trimmed;
+  }
+}
+
 const STANCE_LABELS: Record<string, { label: string; cls: string }> = {
   KADEMELI_TOPLA: { label: "KADEMELİ TOPLA", cls: "good" },
   FIRSAT_KADEME: { label: "FIRSAT KADEMESİ", cls: "good" },
@@ -93,8 +107,8 @@ export async function renderCouncilScreen(
   container.innerHTML = `
     <div class="screen-header">
       <div>
-        <h1>Asistan Masası — Laçin + Dexter Ortak Karar Konseyi</h1>
-        <p>İstediğiniz BIST veya ABD hissesini yazın: <strong>Laçin</strong> (Yol A kuralları ve dolar bazlı döngü şartlarına göre) ve <strong>Dexter</strong> (Buffett/Munger temel değerleme &amp; canlı web araştırması) hisseye özel görüşlerini paylaşsın; <strong>son karar sizde olsun</strong>.</p>
+        <h1>Laçin + Dexter Ortak Karar Konseyi</h1>
+        <p>İstediğiniz BIST veya ABD hissesini yazın: <strong>Laçin</strong> (yatırım kuralları ve dolar bazlı döngü şartlarına göre) ve <strong>Dexter</strong> (temel değerleme &amp; canlı araştırma) hisseye özel görüşlerini paylaşsın; <strong>son karar sizde olsun</strong>.</p>
       </div>
     </div>
 
@@ -106,7 +120,7 @@ export async function renderCouncilScreen(
             <label for="cn-symbol">Hisse Sembolü</label>
             <span class="hint">BIST veya ABD hisse kodunu yazın</span>
             <input id="cn-symbol" name="symbol" type="text" value="${esc(lastSymbol)}" required pattern="[A-Za-z0-9._\\-]{1,15}" placeholder="Örn: THYAO, EREGL, AAPL..." data-error="err-cn-sym" />
-            <div id="err-cn-sym" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Geçerli bir hisse sembolü girin.</div>
+            <div id="err-cn-sym" class="error-msg">Geçerli bir hisse sembolü girin.</div>
           </div>
           <div class="field">
             <label for="cn-market">Piyasa</label>

@@ -2,7 +2,7 @@
 # Tüm sayısal varsayılanlar rules/lacin-rules-v1.yaml ile uyumludur.
 
 [profile]
-name = "Demo — Laçin Yol A Referans Portföyü"
+name = "Demo — Laçin Yatırım Asistanı Referans Portföyü"
 base_currency = "USD"
 horizon_years = 5
 allow_leverage = false

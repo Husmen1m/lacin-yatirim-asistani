@@ -15,7 +15,7 @@ export async function renderSimulatorAndRagScreen(
     <div class="screen-header">
       <div>
         <h1>Tarihsel Simülatör &amp; Kanıtlı “Laçin'e Sor” (Yerel FTS5)</h1>
-        <p>Tek Seferde Alım vs Laçin Yol A (Avcı-Toplayıcı + Sıfır Maliyet + XAU/XAG parite) backtest grafiği ve 481 videoda sıfır uydurmalı zaman damgalı arama.</p>
+        <p>Tek Seferde Alım vs Laçin Stratejisi (Avcı-Toplayıcı + Sıfır Maliyet + XAU/XAG parite) backtest grafiği ve 481 videoda sıfır uydurmalı zaman damgalı arama.</p>
       </div>
       <button type="button" class="btn" id="btn-open-rules">Playbook 26 Kuralını İncele</button>
     </div>
@@ -159,7 +159,7 @@ function renderSimOutput(sim: SimulatorRunResponse): string {
     <div class="chart-box">
       ${renderSimulatorChartSvg(sim.curve)}
       <div class="chart-legend">
-        <span><span class="legend-dot" style="background:var(--good)"></span><strong>Laçin Yol A</strong> (Avcı-Toplayıcı + Sıfır Maliyet + XAU/XAG Parite): <strong class="mono text-good">${fmtUsd(la.final_nominal_usd)}</strong></span>
+        <span><span class="legend-dot" style="background:var(--good)"></span><strong>Laçin Stratejisi</strong> (Avcı-Toplayıcı + Sıfır Maliyet + XAU/XAG Parite): <strong class="mono text-good">${fmtUsd(la.final_nominal_usd)}</strong></span>
         <span><span class="legend-dot" style="background:var(--muted)"></span><strong>Tek Seferde Alım (Lump-Sum)</strong>: <strong class="mono">${fmtUsd(ls.final_nominal_usd)}</strong></span>
         <span class="tag good">Fark: ${Number(real_outperformance_usd) >= 0 ? "+" : ""}${fmtUsd(real_outperformance_usd)}</span>
       </div>

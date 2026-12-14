@@ -23,8 +23,8 @@ struct WebAssets;
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "lacin-kokpit",
-    about = "Laçin Yol A — Tek Binary Kişisel Portföy Karar Destek Sistemi & Yerel Kanıtlı RAG"
+    name = "lacin-yatirim-asistani",
+    about = "Laçin Yatırım Asistanı — Tek Binary Kişisel Portföy Karar Destek Sistemi & Yerel Kanıtlı RAG"
 )]
 struct Cli {
     /// Path to profile TOML configuration (e.g. config/demo.toml)
@@ -185,7 +185,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let addr: SocketAddr = format!("{}:{}", cli.host, cli.port).parse()?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    info!("Laçin Yol A Web Kokpit listening on http://{}", addr);
+    info!("Laçin Yatırım Asistanı listening on http://{}", addr);
 
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())

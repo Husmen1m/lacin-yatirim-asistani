@@ -70,17 +70,17 @@ export async function renderLedgerScreen(
             <label for="fill-date">İşlem Tarihi</label>
             <span class="hint">YYYY-AA-GG (R-04-02)</span>
             <input id="fill-date" name="trade_date" type="date" value="${today}" required data-error="err-fill-date" />
-            <div id="err-fill-date" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Geçerli bir işlem tarihi seçin.</div>
+            <div id="err-fill-date" class="error-msg">Geçerli bir işlem tarihi seçin.</div>
           </div>
           <div class="field">
             <label for="fill-symbol">Sembol</label>
             <span class="hint">Hisse, fon, altın veya varlık kodu</span>
             <input id="fill-symbol" name="symbol" type="text" required pattern="[A-Za-z0-9._\\-]{2,20}" placeholder="Varlık kodu..." data-error="err-fill-symbol" />
-            <div id="err-fill-symbol" class="error-msg"><span role="img" aria-label="Hata">⚠</span> 2–20 karakter geçerli sembol girin.</div>
+            <div id="err-fill-symbol" class="error-msg">2–20 karakter geçerli sembol girin.</div>
           </div>
           <div class="field">
             <label for="fill-class">Varlık Sınıfı</label>
-            <span class="hint">Yol A çoklu varlık</span>
+            <span class="hint">Çoklu varlık sınıfı</span>
             <select id="fill-class" name="asset_class">
               <option value="BIST_EQUITY">BIST Hisse</option>
               <option value="FUND">TEFAS Fon</option>
@@ -103,13 +103,13 @@ export async function renderLedgerScreen(
             <label for="fill-qty">Miktar (Adet/Gram)</label>
             <span class="hint">Pozitif ondalık</span>
             <input id="fill-qty" name="quantity" type="text" inputmode="decimal" required pattern="^[0-9]+(\\.[0-9]+)?$" placeholder="100" data-error="err-fill-qty" />
-            <div id="err-fill-qty" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Pozitif bir miktar girin (örn. 100).</div>
+            <div id="err-fill-qty" class="error-msg">Pozitif bir miktar girin (örn. 100).</div>
           </div>
           <div class="field">
             <label for="fill-price">Birim Fiyat</label>
             <span class="hint">İşlem para biriminde</span>
             <input id="fill-price" name="unit_price" type="text" inputmode="decimal" required pattern="^[0-9]+(\\.[0-9]+)?$" placeholder="36.50" data-error="err-fill-price" />
-            <div id="err-fill-price" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Pozitif birim fiyat girin (örn. 36.50).</div>
+            <div id="err-fill-price" class="error-msg">Pozitif birim fiyat girin (örn. 36.50).</div>
           </div>
           <div class="field">
             <label for="fill-curr">Para Birimi</label>
@@ -123,7 +123,7 @@ export async function renderLedgerScreen(
             <label for="fill-fx">USD/TRY Kuru</label>
             <span class="hint">Varsayılan güncel kur</span>
             <input id="fill-fx" name="usd_try_rate" type="text" inputmode="decimal" value="${esc(summary.usd_try_rate)}" required pattern="^[0-9]+(\\.[0-9]+)?$" data-error="err-fill-fx" />
-            <div id="err-fill-fx" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Pozitif USD/TRY kuru girin.</div>
+            <div id="err-fill-fx" class="error-msg">Pozitif USD/TRY kuru girin.</div>
           </div>
           <div class="field">
             <label for="fill-mult">Hedef Çarpan (4. Kolon)</label>
@@ -172,7 +172,7 @@ export async function renderLedgerScreen(
             <label for="cash-amount">Tutar</label>
             <span class="hint">Çekim tutarı otomatik eksi (-) işlenir</span>
             <input id="cash-amount" name="amount" type="text" inputmode="decimal" required pattern="^-?[0-9]+(\\.[0-9]+)?$" placeholder="500.00" data-error="err-cash-amount" />
-            <div id="err-cash-amount" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Geçerli sayısal tutar girin.</div>
+            <div id="err-cash-amount" class="error-msg">Geçerli sayısal tutar girin.</div>
           </div>
           <div class="field">
             <label for="cash-curr">Para Birimi</label>

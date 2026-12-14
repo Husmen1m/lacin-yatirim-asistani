@@ -6,57 +6,44 @@
 
 const STORAGE_KEY = "color-scheme";
 
-function getSystemScheme(): "light" | "dark" {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
 function getMetaEl(): HTMLMetaElement | null {
   return document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
 }
 
-function applySchemeMeta(stored: string | null): void {
+function applySchemeMeta(mode: "light" | "dark"): void {
   const meta = getMetaEl();
-  if (!meta) return;
-  meta.content = stored === "light" || stored === "dark" ? stored : "light dark";
+  if (meta) meta.content = mode;
+  document.documentElement.dataset.theme = mode;
 }
 
 export function initThemeToggle(button: HTMLButtonElement): void {
-  const readStored = (): string | null => {
+  const readStored = (): "light" | "dark" => {
     try {
-      return localStorage.getItem(STORAGE_KEY);
+      const val = localStorage.getItem(STORAGE_KEY);
+      if (val === "light" || val === "dark") return val;
     } catch {
-      return null;
+      // ignore storage errors
     }
+    return "dark";
   };
 
   applySchemeMeta(readStored());
 
   button.addEventListener("click", () => {
-    const stored = readStored();
-    const system = getSystemScheme();
-    const currentlyRendered = stored === "light" || stored === "dark" ? stored : system;
-    const target = currentlyRendered === "dark" ? "light" : "dark";
-
-    if (target === system) {
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // ignore storage errors
-      }
-      applySchemeMeta(null);
-    } else {
-      try {
-        localStorage.setItem(STORAGE_KEY, target);
-      } catch {
-        // ignore storage errors
-      }
-      applySchemeMeta(target);
+    const current = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    const target: "light" | "dark" = current === "dark" ? "light" : "dark";
+    try {
+      localStorage.setItem(STORAGE_KEY, target);
+    } catch {
+      // ignore storage errors
     }
+    applySchemeMeta(target);
   });
 
   window.addEventListener("storage", (e) => {
     if (e.key === STORAGE_KEY) {
-      applySchemeMeta(e.newValue);
+      const val = e.newValue === "light" ? "light" : "dark";
+      applySchemeMeta(val);
     }
   });
 }
@@ -298,7 +285,7 @@ export function renderSimulatorChartSvg(
     })
     .join("");
 
-  return `<svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Tek Seferde Alım ile Laçin Yol A tarihsel portföy değeri kıyaslaması">
+  return `<svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Tek Seferde Alım ile Laçin Yatırım Asistanı tarihsel portföy değeri kıyaslaması">
     ${gridLines.join("")}
     ${xLabels}
     <polyline fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="6 4" points="${lsPts}" />

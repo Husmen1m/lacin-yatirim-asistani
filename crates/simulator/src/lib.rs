@@ -514,7 +514,7 @@ pub fn run_backtest(
         .ok_or(SimulatorError::ArithmeticOverflow)?;
 
     let lacin_yol_a = StrategyMetrics {
-        strategy_name: "Laçin Yol A (Avcı-Toplayıcı + Sıfır Maliyet + XAU/XAG)".to_owned(),
+        strategy_name: "Laçin Yatırım Asistanı (Avcı-Toplayıcı + Sıfır Maliyet + XAU/XAG)".to_owned(),
         initial_total_usd: initial_total_usd.round_dp(2),
         inflation_adjusted_initial_usd,
         final_nominal_usd: la_final_usd.round_dp(2),

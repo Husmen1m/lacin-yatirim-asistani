@@ -84,7 +84,7 @@ export async function renderFundsScreen(
           <label for="fund-budget">Aylık Fon Bütçesi (USD)</label>
           <span class="hint">Düşen fonlara daha fazla, yükselenlere daha az ağırlık</span>
           <input id="fund-budget" name="monthly_budget_usd" type="text" inputmode="decimal" value="${esc(alloc.monthly_budget_usd)}" required pattern="^[0-9]+(\\.[0-9]+)?$" data-error="err-fund-budget" />
-          <div id="err-fund-budget" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Pozitif USD bütçe girin.</div>
+          <div id="err-fund-budget" class="error-msg"><span role="img" aria-label="Hata"></span>Pozitif USD bütçe girin.</div>
         </div>
         <div class="field">
           <button type="submit" class="btn btn-primary">Dağılımı Yeniden Hesapla</button>
@@ -122,7 +122,7 @@ export async function renderFundsScreen(
           <div class="field">
             <label for="bes-acc">BES Hesabı</label>
             <input id="bes-acc" name="account_name" type="text" required value="BES-Hesap-3" data-error="err-bes-acc" />
-            <div id="err-bes-acc" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Hesap adı gerekli.</div>
+            <div id="err-bes-acc" class="error-msg"><span role="img" aria-label="Hata"></span>Hesap adı gerekli.</div>
           </div>
           <div class="field">
             <label for="bes-from">Eski Dağılım</label>
@@ -166,7 +166,7 @@ export async function renderFundsScreen(
             <label for="eb-coupon">Gelen Kupon Tutarı (USD)</label>
             <span class="hint">Örn: 840.00 veya 1000.00</span>
             <input id="eb-coupon" name="coupon_usd" type="text" inputmode="decimal" value="${esc(eurobond.coupon_usd)}" required pattern="^[0-9]+(\\.[0-9]+)?$" data-error="err-eb" />
-            <div id="err-eb" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Pozitif USD kupon tutarı girin.</div>
+            <div id="err-eb" class="error-msg"><span role="img" aria-label="Hata"></span>Pozitif USD kupon tutarı girin.</div>
           </div>
           <div class="field">
             <button type="submit" class="btn btn-good">Kuponu Bölüştür</button>
