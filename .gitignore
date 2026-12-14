@@ -17,6 +17,7 @@ data/*.sqlite
 data/*.sqlite-wal
 data/*.sqlite-shm
 data/sources/
+data/playbook/dossiers/
 kaynaklar/
 
 # Frontend dependencies & build

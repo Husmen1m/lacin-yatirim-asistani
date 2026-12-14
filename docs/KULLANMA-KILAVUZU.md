@@ -1,6 +1,9 @@
 # Laçin Yol A — Nasıl Kullanılır? (Son Kullanıcı Rehberi)
 
-> **Önemli Not:** Bu uygulama kişisel portföy takibi ve kural tabanlı karar desteği içindir; yatırım tavsiyesi değildir ve **otomatik alım-satım emri göndermez**. Her işlem sizin manuel onayınızla ve kendi aracı kurumunuz üzerinden yapılır. Tüm verileriniz yalnızca kendi bilgisayarınızda (`SQLite`) saklanır.
+> **Önemli Not & Bağımsızlık Feragatnamesi:**
+> - Bu uygulama **Laçin Arıkan ile bağlantılı resmi bir ürün değildir**; halka açık içeriklerden esinlenen bağımsız ve kişisel bir karar destek aracıdır.
+> - Yatırım tavsiyesi değildir ve **otomatik alım-satım emri göndermez**. Tüm verileriniz yalnızca kendi bilgisayarınızda (`SQLite`) saklanır.
+> - Canlı piyasa verileri (Yahoo Finance / Google News RSS) yalnızca kişisel eğitim amaçlı çekilir; `DEXTER_DIR` entegrasyonu opsiyonel harici kurulumdur (bu depo Dexter kaynak kodunu içermez).
 
 ---
 

@@ -1,6 +1,10 @@
 # Laçin Arıkan — Kişisel Yatırım Karar Destek Sistemi & Tek Binary Web Kokpit (Yol A)
 
-> **Uyarı:** Bu yazılım kişisel eğitim, kayıt tutma ve kural tabanlı karar desteği içindir; yatırım tavsiyesi değildir ve **otomatik aracı kurum emri göndermez**. Her işlem kullanıcının manuel onayıyla gerçekleşir.
+> **Uyarı & Bağımsızlık Feragatnamesi:**
+> - Bu yazılım **Laçin Arıkan ile bağlantılı resmi bir ürün değildir**; halka açık eğitim içeriklerinden esinlenilerek hazırlanmış bağımsız, kişisel bir araçtır.
+> - Yalnızca kişisel eğitim, kayıt tutma ve kural tabanlı karar desteği içindir; **yatırım tavsiyesi değildir** ve **otomatik aracı kurum emri göndermez**.
+> - **Canlı Veri Kaynakları:** Fiyat, bilanço ve haber verileri Yahoo Finance ve Google News RSS'nin kamuya açık uçlarından yalnızca kişisel/eğitim amaçlı yerel kullanım için çekilir; ticari veri yeniden dağıtımı için kullanılmaz.
+> - **Harici Dexter Entegrasyonu:** Opsiyonel yerel ajan entegrasyonu (`DEXTER_DIR`) kullanıcının kendi bilgisayarındaki harici bir kurulumdur; bu depo Dexter kaynak kodunu içermez.
 
 **Deterministik Rust çekirdekli** (`10` crate), gömülü `SQLite WAL` + `FTS5` yerel arama motorlu, canlı piyasa veri akışlı (`Yahoo Finance` + `Google News RSS`), çift analist konseyine (**Laçin + Dexter**) sahip, tek binary (`axum` + `rust-embed` Web SPA) portföy karar destek kokpitidir.
 
@@ -10,7 +14,7 @@
 
 ## Proje Durumu
 
-- [x] **Aşama 1 — Master Playbook & Kanıtlı Kural Envanteri:** 13 kronolojik kanıt dosyası (`data/playbook/dossiers/`), 12 bölümlük Playbook (`docs/playbook/00..11`) ve **26 kural / 67 birebir alıntı** içeren `rules/lacin-rules-v1.yaml`
+- [x] **Aşama 1 — Master Playbook & Kanıtlı Kural Envanteri:** 12 bölümlük Playbook (`docs/playbook/00..11`) ve **26 kural / 67 birebir alıntı** içeren `rules/lacin-rules-v1.yaml`
 - [x] **Aşama 2 — Mimari Sadeleştirme & API Sözleşmesi:** `docs/00-kapsam.md`, `docs/adr/0004-portfoy-ve-dongu-odakli-mimari.md`, `docs/api-contract.md`, `config/lacin.example.toml` & `config/demo.toml`
 - [x] **Aşama 3A — Deterministik Rust Çekirdeği & Simülatör:** `domain`, `rules`, `ledger`, `engine`, `simulator` (`#![forbid(unsafe_code)]`, sıfır `f64`, sıfır `unwrap()`/`expect()`)
 - [x] **Aşama 3B & 4 — Tek Binary Web Kokpit, Canlı Veri & Asistan Konseyi:** `store` (SQLite WAL), `data` (BIST/ABD/Emtia canlı adapter), `rag` (SQLite FTS5), `api` (`axum` REST + Laçin/Dexter Konseyi), `app` (gömülü `web/` SPA)

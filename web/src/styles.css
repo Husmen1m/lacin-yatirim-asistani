@@ -1148,3 +1148,20 @@ dialog h1 {
   padding-block-start: 0.55rem;
   border-block-start: 1px solid var(--border);
 }
+
+.app-footer {
+  margin-block-start: 1.5rem;
+  border-block-start: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.app-footer-inner {
+  max-inline-size: 1380px;
+  margin-inline: auto;
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}

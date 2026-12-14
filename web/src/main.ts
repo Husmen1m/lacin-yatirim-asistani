@@ -250,6 +250,12 @@ function bootstrap(): void {
       </div>
     </section>
     <main id="main-view" class="main-container" tabindex="-1"></main>
+    <footer class="app-footer">
+      <div class="app-footer-inner">
+        <span>Bağımsız kişisel karar destek aracıdır (resmi bir Laçin Arıkan ürünü değildir) · Yatırım tavsiyesi değildir · Otomatik emir göndermez.</span>
+        <span>Canlı piyasa verileri (Yahoo Finance / Google News) kişisel eğitim amaçlıdır · Dexter (<code>DEXTER_DIR</code>) opsiyonel harici kurulumdur.</span>
+      </div>
+    </footer>
   `;
 
   const themeBtn = document.querySelector<HTMLButtonElement>("#btn-theme-toggle");
