@@ -696,8 +696,8 @@ export function fmtPctDirect(pct: string | null | undefined): string {
   if (pct === null || pct === undefined || pct === "") return "—";
   const n = Number(pct);
   if (Number.isNaN(n)) return `%${pct}`;
-  const sign = n > 0 ? "+" : "";
-  return `${sign}%${n.toFixed(2)}`;
+  const sign = n > 0 ? "+" : n < 0 ? "-" : "";
+  return `${sign}%${Math.abs(n).toFixed(2)}`;
 }
 
 export const BUCKET_LABELS: Record<string, string> = {

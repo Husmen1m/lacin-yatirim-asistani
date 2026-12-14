@@ -58,7 +58,7 @@ export async function renderApprovalsScreen(
         <span>SHA-256 Hash Zincirli Denetim Kaydı (<code>audit_log</code>)</span>
         <span class="status-pill ${auditData.chain_valid ? "ok" : "danger"}">${auditData.chain_valid ? `✓ ZİNCİR GEÇERLİ (${auditData.total_events} olay)` : "✗ BÜTÜNLÜK HATASI"}</span>
       </h2>
-      <p class="kpi-sub" style="margin-bottom:.7rem;">Son Hash: <code class="mono">${esc(auditData.latest_hash)}</code></p>
+      <p class="kpi-sub" style="margin-bottom:.7rem;">Son Hash: <code class="mono hash-code">${esc(auditData.latest_hash)}</code></p>
       <div tabindex="0" role="region" aria-labelledby="audit-caption" class="table-wrapper">
         <table class="data-table">
           <caption id="audit-caption">Değiştirilemez append-only SHA-256 denetim zinciri (son 30 olay)</caption>
@@ -203,7 +203,7 @@ function renderProposalCard(p: ProposalRecord): string {
   const psychHtml = p.psychology_checks
     .map(
       (c, idx) => `<label class="psych-item">
-        <input type="checkbox" data-psych-q="${esc(c.question)}" ${c.acknowledged || p.status !== "PENDING" ? "checked" : ""} ${p.status !== "PENDING" ? "disabled" : ""} id="chk-${esc(p.proposal_uuid)}-${idx}" />
+        <input type="checkbox" data-psych-q="${esc(c.question)}" ${c.acknowledged ? "checked" : ""} ${p.status !== "PENDING" ? "disabled" : ""} id="chk-${esc(p.proposal_uuid)}-${idx}" />
         <span>${esc(c.question)}</span>
       </label>`,
     )

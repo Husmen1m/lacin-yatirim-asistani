@@ -73,6 +73,7 @@ impl Store {
             .filename(db_path)
             .create_if_missing(true)
             .journal_mode(SqliteJournalMode::Wal)
+            .busy_timeout(std::time::Duration::from_secs(5))
             .foreign_keys(true);
         let pool = SqlitePoolOptions::new()
             .max_connections(5)
@@ -134,10 +135,22 @@ impl Store {
             return Err(StoreError::Validation("amount cannot be zero".to_owned()));
         }
 
+        let normalized_amount = match input.entry_type {
+            CashEntryType::Withdrawal
+            | CashEntryType::BuySettlement
+            | CashEntryType::Fee
+            | CashEntryType::Tax
+            | CashEntryType::TransferOut => -input.amount.abs(),
+            CashEntryType::Deposit
+            | CashEntryType::SellSettlement
+            | CashEntryType::DividendIncome
+            | CashEntryType::CouponIncome
+            | CashEntryType::TransferIn => input.amount.abs(),
+        };
+
         let amount_usd = match input.currency {
-            Currency::Usd => input.amount.round_dp(4),
-            Currency::Try => input
-                .amount
+            Currency::Usd => normalized_amount.round_dp(4),
+            Currency::Try => normalized_amount
                 .checked_div(input.usd_try_rate)
                 .ok_or(StoreError::ArithmeticOverflow)?
                 .round_dp(4),
@@ -146,7 +159,7 @@ impl Store {
         let now = Utc::now();
         let occurred_at = input.occurred_at.unwrap_or(now);
 
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let id = sqlx::query(
             "INSERT INTO cash_ledger (
                 entry_uuid, occurred_at, account_bucket, entry_type,
@@ -158,7 +171,7 @@ impl Store {
         .bind(cash_bucket_to_str(input.account_bucket))
         .bind(cash_entry_type_to_str(input.entry_type))
         .bind(currency_to_str(input.currency))
-        .bind(input.amount.to_string())
+        .bind(normalized_amount.to_string())
         .bind(input.usd_try_rate.to_string())
         .bind(amount_usd.to_string())
         .bind(&input.note)
@@ -172,7 +185,7 @@ impl Store {
             "account_bucket": cash_bucket_to_str(input.account_bucket),
             "entry_type": cash_entry_type_to_str(input.entry_type),
             "currency": currency_to_str(input.currency),
-            "amount": input.amount.to_string(),
+            "amount": normalized_amount.to_string(),
             "amount_usd": amount_usd.to_string(),
             "usd_try_rate": input.usd_try_rate.to_string(),
             "note": input.note,
@@ -189,7 +202,7 @@ impl Store {
             account_bucket: input.account_bucket,
             entry_type: input.entry_type,
             currency: input.currency,
-            amount: input.amount,
+            amount: normalized_amount,
             usd_try_rate: input.usd_try_rate,
             amount_usd,
             related_fill_id: None,
@@ -275,10 +288,17 @@ impl Store {
 
         let fill_uuid = format!("fill-{}", Uuid::new_v4());
         let now = Utc::now();
+        if input.trade_date > now.date_naive() {
+            return Err(StoreError::Validation(
+                "İleri tarihli işlem (trade_date > bugün) kaydedilemez.".to_owned(),
+            ));
+        }
         let executed_at = input.executed_at.unwrap_or(now);
 
-        // Validate against current ledger (e.g. prevent overselling)
-        let mut ledger = self.load_ledger().await?;
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+
+        // Validate against current ledger inside write transaction (prevents oversell TOCTOU)
+        let mut ledger = load_ledger_in_tx(&mut tx).await?;
         let domain_fill = Fill {
             fill_id: fill_uuid.clone(),
             trade_date: input.trade_date,
@@ -301,9 +321,8 @@ impl Store {
             .unwrap_or_else(|| default_bucket_for_asset(input.asset_class));
         let cash_entry_uuid = format!("cash-{}", Uuid::new_v4());
         ledger.record_fill_with_settlement(domain_fill, bucket, cash_entry_uuid.clone())?;
-        let check_date = input.trade_date.max(now.date_naive());
         let _ = ledger.derive_positions(
-            check_date,
+            now.date_naive(),
             &std::collections::BTreeMap::new(),
             Decimal::new(3, 2),
         )?;
@@ -330,17 +349,22 @@ impl Store {
                     .ok_or(StoreError::ArithmeticOverflow)?,
             ),
         };
-        let signed_usd = signed_usd.round_dp(4);
-
-        let mut tx = self.pool.begin().await?;
 
         if let Some(ref prop_id) = input.proposal_uuid {
-            let exists = sqlx::query("SELECT status FROM order_proposals WHERE proposal_uuid = ?1")
+            let row = sqlx::query("SELECT status FROM order_proposals WHERE proposal_uuid = ?1")
                 .bind(prop_id)
                 .fetch_optional(&mut *tx)
                 .await?;
-            if exists.is_none() {
-                return Err(StoreError::NotFound(format!("proposal `{prop_id}`")));
+            match row {
+                None => return Err(StoreError::NotFound(format!("proposal `{prop_id}`"))),
+                Some(r) => {
+                    let status: String = r.get(0);
+                    if status != "APPROVED" {
+                        return Err(StoreError::Conflict(format!(
+                            "Teklif `{prop_id}` yalnızca APPROVED durumunda işleme dönüştürülebilir (mevcut: {status})."
+                        )));
+                    }
+                }
             }
         }
 
@@ -475,48 +499,16 @@ impl Store {
     }
 
     pub async fn load_ledger(&self) -> Result<Ledger, StoreError> {
-        let fills = self.list_fills(None, None).await?;
-        let cash = self.list_cash_ledger(None, None, None).await?;
+        let mut conn = self.pool.acquire().await?;
+        load_ledger_on_conn(&mut conn).await
+    }
 
-        let mut fill_id_map = std::collections::BTreeMap::new();
-        let mut ledger = Ledger::new();
-        for f in fills {
-            fill_id_map.insert(f.id, f.fill_uuid.clone());
-            ledger.append_fill(Fill {
-                fill_id: f.fill_uuid,
-                trade_date: f.trade_date,
-                executed_at: f.executed_at,
-                symbol: Symbol::new(&f.symbol)?,
-                asset_class: f.asset_class,
-                side: f.side,
-                quantity: Quantity::new_positive(f.quantity)?,
-                unit_price: Money::new(f.unit_price, f.currency),
-                usd_try_rate: f.usd_try_rate,
-                unit_cost_usd: f.unit_cost_usd,
-                fee_usd: f.fee_usd,
-                tax_usd: f.tax_usd,
-                target_exit_mult: f.target_exit_mult,
-                proposal_id: f.proposal_uuid,
-                note: f.note,
-            })?;
-        }
-        for c in cash {
-            let related = c
-                .related_fill_id
-                .and_then(|fid| fill_id_map.get(&fid).cloned());
-            ledger.append_cash(CashLedgerEntry {
-                entry_id: c.entry_uuid,
-                occurred_at: c.occurred_at,
-                bucket: c.account_bucket,
-                entry_type: c.entry_type,
-                amount: Money::new(c.amount, c.currency),
-                usd_try_rate: c.usd_try_rate,
-                amount_usd: c.amount_usd,
-                related_fill_id: related,
-                note: c.note,
-            })?;
-        }
-        Ok(ledger)
+    pub async fn delete_demo_bars_for_symbol(&self, symbol: &str) -> Result<u64, StoreError> {
+        let res = sqlx::query("DELETE FROM market_bars WHERE symbol = ?1 AND source = 'seed-demo'")
+            .bind(symbol.trim().to_uppercase())
+            .execute(&self.pool)
+            .await?;
+        Ok(res.rows_affected())
     }
 
     pub async fn upsert_market_snapshot(&self, snap: &MarketSnapshotRow) -> Result<(), StoreError> {
@@ -804,13 +796,36 @@ impl Store {
         input: NewBesRebalance,
         actor: &str,
     ) -> Result<BesRebalanceRow, StoreError> {
+        self.insert_bes_rebalance_with_limit(input, None, actor)
+            .await
+    }
+
+    pub async fn insert_bes_rebalance_with_limit(
+        &self,
+        input: NewBesRebalance,
+        max_per_year: Option<u32>,
+        actor: &str,
+    ) -> Result<BesRebalanceRow, StoreError> {
         if input.account_name.trim().is_empty() {
             return Err(StoreError::Validation(
                 "account_name cannot be empty".to_owned(),
             ));
         }
         let now = Utc::now();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        if let Some(limit) = max_per_year {
+            let count_row =
+                sqlx::query("SELECT COUNT(*) FROM bes_rebalance_events WHERE calendar_year = ?1")
+                    .bind(input.calendar_year)
+                    .fetch_one(&mut *tx)
+                    .await?;
+            let used: i64 = count_row.get(0);
+            if used >= i64::from(limit) {
+                return Err(StoreError::Validation(format!(
+                    "Yıllık BES fon dağılım değişikliği limiti ({limit}) doldu (R-07-02)."
+                )));
+            }
+        }
         let id = sqlx::query(
             "INSERT INTO bes_rebalance_events (
                 account_name, calendar_year, occurred_at, from_allocation, to_allocation, note
@@ -922,7 +937,7 @@ impl Store {
             ));
         }
 
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let row = sqlx::query(
             "SELECT proposal_uuid, created_at, status, proposal_kind, symbol, asset_class,
                     suggested_qty, suggested_amount_usd, triggered_rule_ids, evidence_json,
@@ -944,16 +959,28 @@ impl Store {
                 rec.status
             )));
         }
-        if acks.len() < rec.psychology_checks.len() {
-            return Err(StoreError::Validation(format!(
-                "Teklifteki tüm psikoloji kontrol soruları ({}) yanıtlanmalıdır (gelen: {}).",
-                rec.psychology_checks.len(),
-                acks.len()
-            )));
+        for req_chk in &rec.psychology_checks {
+            let matched = acks
+                .iter()
+                .any(|a| a.question.trim() == req_chk.question.trim() && a.acknowledged);
+            if !matched {
+                return Err(StoreError::Validation(format!(
+                    "Zorunlu psikoloji kontrol sorusu onaylanmadı: {}",
+                    req_chk.question
+                )));
+            }
         }
+        let canonical_acks: Vec<PsychologyCheck> = rec
+            .psychology_checks
+            .iter()
+            .map(|q| PsychologyCheck {
+                question: q.question.clone(),
+                acknowledged: true,
+            })
+            .collect();
 
         let now = Utc::now();
-        let acks_json = serde_json::to_string(&acks)?;
+        let acks_json = serde_json::to_string(&canonical_acks)?;
         sqlx::query(
             "UPDATE order_proposals
              SET status = 'APPROVED', psychology_checks = ?1, decided_at = ?2, decision_note = ?3
@@ -970,7 +997,7 @@ impl Store {
             "proposal_uuid": uuid,
             "symbol": rec.symbol,
             "status": "APPROVED",
-            "psychology_checks": acks,
+            "psychology_checks": canonical_acks,
             "decision_note": decision_note,
             "manual_execution_only": true
         })
@@ -979,7 +1006,7 @@ impl Store {
         tx.commit().await?;
 
         rec.status = ProposalStatus::Approved;
-        rec.psychology_checks = acks;
+        rec.psychology_checks = canonical_acks;
         rec.decided_at = Some(now);
         rec.decision_note = decision_note;
         Ok(rec)
@@ -997,7 +1024,7 @@ impl Store {
             ));
         }
 
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let row = sqlx::query(
             "SELECT proposal_uuid, created_at, status, proposal_kind, symbol, asset_class,
                     suggested_qty, suggested_amount_usd, triggered_rule_ids, evidence_json,
@@ -1055,7 +1082,7 @@ impl Store {
         entity_ref: &str,
         payload_json: &str,
     ) -> Result<AuditEvent, StoreError> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let ev = append_audit_in_tx(&mut tx, event_type, actor, entity_ref, payload_json).await?;
         tx.commit().await?;
         Ok(ev)
@@ -1538,6 +1565,73 @@ pub fn str_to_proposal_kind(s: &str) -> Result<ProposalKind, StoreError> {
     }
 }
 
+async fn load_ledger_in_tx(tx: &mut Transaction<'_, Sqlite>) -> Result<Ledger, StoreError> {
+    load_ledger_on_conn(tx).await
+}
+
+async fn load_ledger_on_conn(conn: &mut sqlx::SqliteConnection) -> Result<Ledger, StoreError> {
+    let fill_rows = sqlx::query(
+        "SELECT id, fill_uuid, trade_date, executed_at, symbol, asset_class, side,
+                quantity, unit_price, currency, usd_try_rate, unit_cost_usd,
+                fee_usd, tax_usd, target_exit_mult, proposal_uuid, note, created_at
+         FROM fills
+         ORDER BY trade_date ASC, executed_at ASC, id ASC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let cash_rows = sqlx::query(
+        "SELECT id, entry_uuid, occurred_at, account_bucket, entry_type,
+                currency, amount, usd_try_rate, amount_usd, related_fill_id, note, created_at
+         FROM cash_ledger
+         ORDER BY occurred_at ASC, id ASC",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+
+    let mut fill_id_map = std::collections::BTreeMap::new();
+    let mut ledger = Ledger::new();
+    for r in fill_rows {
+        let f = parse_fill_row(&r)?;
+        fill_id_map.insert(f.id, f.fill_uuid.clone());
+        ledger.append_fill(Fill {
+            fill_id: f.fill_uuid,
+            trade_date: f.trade_date,
+            executed_at: f.executed_at,
+            symbol: Symbol::new(&f.symbol)?,
+            asset_class: f.asset_class,
+            side: f.side,
+            quantity: Quantity::new_positive(f.quantity)?,
+            unit_price: Money::new(f.unit_price, f.currency),
+            usd_try_rate: f.usd_try_rate,
+            unit_cost_usd: f.unit_cost_usd,
+            fee_usd: f.fee_usd,
+            tax_usd: f.tax_usd,
+            target_exit_mult: f.target_exit_mult,
+            proposal_id: f.proposal_uuid,
+            note: f.note,
+        })?;
+    }
+    for r in cash_rows {
+        let c = parse_cash_row(&r)?;
+        let related = c
+            .related_fill_id
+            .and_then(|fid| fill_id_map.get(&fid).cloned());
+        ledger.append_cash(CashLedgerEntry {
+            entry_id: c.entry_uuid,
+            occurred_at: c.occurred_at,
+            bucket: c.account_bucket,
+            entry_type: c.entry_type,
+            amount: Money::new(c.amount, c.currency),
+            usd_try_rate: c.usd_try_rate,
+            amount_usd: c.amount_usd,
+            related_fill_id: related,
+            note: c.note,
+        })?;
+    }
+    Ok(ledger)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1611,6 +1705,99 @@ mod tests {
                 .unwrap_or(Decimal::ZERO)
                 >= dec("2500")
         );
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn try_fill_reconciles_without_settlement_mismatch_and_guards_edges(
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let store = Store::connect_in_memory().await?;
+        store
+            .insert_cash_entry(
+                NewCashEntry {
+                    occurred_at: None,
+                    account_bucket: CashBucket::OpportunityFund,
+                    entry_type: CashEntryType::Deposit,
+                    currency: Currency::Usd,
+                    amount: dec("1000"),
+                    usd_try_rate: dec("44.50"),
+                    note: "Initial deposit".to_owned(),
+                },
+                "test",
+            )
+            .await?;
+
+        // Positive WITHDRAWAL must be stored negative and reduce balance
+        let wd = store
+            .insert_cash_entry(
+                NewCashEntry {
+                    occurred_at: None,
+                    account_bucket: CashBucket::OpportunityFund,
+                    entry_type: CashEntryType::Withdrawal,
+                    currency: Currency::Usd,
+                    amount: dec("100"),
+                    usd_try_rate: dec("44.50"),
+                    note: "Positive withdrawal input".to_owned(),
+                },
+                "test",
+            )
+            .await?;
+        assert_eq!(wd.amount_usd, dec("-100"));
+
+        // TRY fill with non-terminating USD division (10 @ 100.00 TRY, fx = 44.50)
+        let today = Utc::now().date_naive();
+        store
+            .insert_fill_with_settlement(
+                NewFillInput {
+                    trade_date: today,
+                    executed_at: None,
+                    symbol: "EREGL".to_owned(),
+                    asset_class: AssetClass::BistEquity,
+                    side: Side::Buy,
+                    quantity: dec("10"),
+                    unit_price: dec("100.00"),
+                    currency: Currency::Try,
+                    usd_try_rate: dec("44.50"),
+                    fee_usd: Decimal::ZERO,
+                    tax_usd: Decimal::ZERO,
+                    target_exit_mult: None,
+                    settlement_bucket: Some(CashBucket::OpportunityFund),
+                    proposal_uuid: None,
+                    note: "TRY fill test".to_owned(),
+                },
+                "test",
+            )
+            .await?;
+
+        let ledger = store.load_ledger().await?;
+        let buckets = ledger.reconcile_cash()?;
+        assert!(buckets.contains_key(&CashBucket::OpportunityFund));
+
+        // Future trade_date must be rejected
+        let future = today + chrono::Duration::days(10);
+        let err = store
+            .insert_fill_with_settlement(
+                NewFillInput {
+                    trade_date: future,
+                    executed_at: None,
+                    symbol: "EREGL".to_owned(),
+                    asset_class: AssetClass::BistEquity,
+                    side: Side::Buy,
+                    quantity: dec("1"),
+                    unit_price: dec("100.00"),
+                    currency: Currency::Try,
+                    usd_try_rate: dec("44.50"),
+                    fee_usd: Decimal::ZERO,
+                    tax_usd: Decimal::ZERO,
+                    target_exit_mult: None,
+                    settlement_bucket: Some(CashBucket::OpportunityFund),
+                    proposal_uuid: None,
+                    note: "Future fill".to_owned(),
+                },
+                "test",
+            )
+            .await;
+        assert!(err.is_err());
         Ok(())
     }
 }

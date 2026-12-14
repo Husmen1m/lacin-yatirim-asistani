@@ -13,7 +13,7 @@ use data::MarketDataService;
 use rules::RuleCatalog;
 use rust_embed::Embed;
 use store::{AppConfig, Store};
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 use tracing::{info, warn};
 
@@ -165,7 +165,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let cors = CorsLayer::new()
-        .allow_origin(Any)
+        .allow_origin(AllowOrigin::predicate(|origin, _| {
+            let Ok(s) = origin.to_str() else {
+                return false;
+            };
+            s == "http://127.0.0.1"
+                || s == "http://localhost"
+                || s.starts_with("http://127.0.0.1:")
+                || s.starts_with("http://localhost:")
+        }))
         .allow_methods(Any)
         .allow_headers(Any);
 

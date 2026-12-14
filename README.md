@@ -1,27 +1,61 @@
-# Laçin Arıkan — Kişisel Yatırım Karar Destek Sistemi (Yol A)
+# Laçin Arıkan — Kişisel Yatırım Karar Destek Sistemi & Tek Binary Web Kokpit (Yol A)
 
 > **Uyarı:** Bu yazılım kişisel eğitim, kayıt tutma ve kural tabanlı karar desteği içindir; yatırım tavsiyesi değildir ve **otomatik aracı kurum emri göndermez**. Her işlem kullanıcının manuel onayıyla gerçekleşir.
 
-`@LaçinArıkan` YouTube kanalının **481 / 481** halka açık videosunun (**86,80 saat**, `2025-12-25` → `2026-12-01`) eksiksiz transkripsiyonu ve kanıtlı kural çıkarımı üzerine inşa edilmiş, **deterministik Rust çekirdekli**, dolar bazlı (yıllık `%3` USD enflasyon düzeltmeli), çoklu varlıklı (BIST, Fon Sepeti, BES, Altın/Gümüş/Platin, Eurobond, Yedek Akçe) yatırım asistanıdır.
+**Deterministik Rust çekirdekli** (`10` crate), gömülü `SQLite WAL` + `FTS5` yerel arama motorlu, canlı piyasa veri akışlı (`Yahoo Finance` + `Google News RSS`), çift analist konseyine (**Laçin + Dexter**) sahip, tek binary (`axum` + `rust-embed` Web SPA) portföy karar destek kokpitidir.
+
+📖 **Detaylı Son Kullanıcı Rehberi:** [Nasıl Kullanılır? (`docs/KULLANMA-KILAVUZU.md`)](docs/KULLANMA-KILAVUZU.md)
 
 ---
 
-## Proje Durumu (Yol A — Yeni Plan)
+## Proje Durumu
 
-- [x] **Veri Toplama & Doğrulama:** 481 / 481 video transkripti (%100, 86,80 saat, 59 ekran notlu eğitim, 267 terimlik sözlük)
-- [x] **Aşama 1 — Master Playbook & Kanıtlı Kural Envanteri:** 13 kronolojik kanıt dosyası (`data/playbook/dossiers/`), 12 bölümlük Playbook (`docs/playbook/00..11`), **26 kural / 67 birebir doğrulanmış alıntı** içeren `rules/lacin-rules-v1.yaml` ve şeffaf `11-sadelestirme-ve-evrim-defteri.md`
-- [x] **Aşama 2 — Kapsam, Mimari Sadeleştirme & API Sözleşmesi:** Revize `docs/00-kapsam.md`, `docs/adr/0004-portfoy-ve-dongu-odakli-mimari.md`, `docs/api-contract.md`, `config/lacin.example.toml` & `config/demo.toml`
-- [x] **Aşama 3A & 4 — Deterministik Rust Çekirdeği & Dolar Bazlı Simülatör:** `domain`, `rules`, `ledger`, `engine`, `simulator` Cargo workspace'i (`unsafe_code = "forbid"`, sıfır `f64` para, sıfır `unwrap()`/`expect()`, Python kuruş çapraz doğrulaması)
-- [ ] **Aşama 3B — Tek-Binary API (`axum` + gömülü `SQLite`) ve Web Arayüzü** *(sonraki adım)*
+- [x] **Aşama 1 — Master Playbook & Kanıtlı Kural Envanteri:** 13 kronolojik kanıt dosyası (`data/playbook/dossiers/`), 12 bölümlük Playbook (`docs/playbook/00..11`) ve **26 kural / 67 birebir alıntı** içeren `rules/lacin-rules-v1.yaml`
+- [x] **Aşama 2 — Mimari Sadeleştirme & API Sözleşmesi:** `docs/00-kapsam.md`, `docs/adr/0004-portfoy-ve-dongu-odakli-mimari.md`, `docs/api-contract.md`, `config/lacin.example.toml` & `config/demo.toml`
+- [x] **Aşama 3A — Deterministik Rust Çekirdeği & Simülatör:** `domain`, `rules`, `ledger`, `engine`, `simulator` (`#![forbid(unsafe_code)]`, sıfır `f64`, sıfır `unwrap()`/`expect()`)
+- [x] **Aşama 3B & 4 — Tek Binary Web Kokpit, Canlı Veri & Asistan Konseyi:** `store` (SQLite WAL), `data` (BIST/ABD/Emtia canlı adapter), `rag` (SQLite FTS5), `api` (`axum` REST + Laçin/Dexter Konseyi), `app` (gömülü `web/` SPA)
 
 ---
 
 ## Değişmez Mühendislik İlkeleri
 
-1. **LLM Karar Verici Değildir ([ADR 0002](docs/adr/0002-llm-karar-vermez.md)):** Al/sat önerisi, lot boyutu ve risk kuralları %100 deterministik Rust motorundadır.
-2. **Sıfır Gizli Sadeleştirme:** `rules/lacin-rules-v1.yaml` içindeki her kural birebir transkript kanıtı (`video_id`, `published_at`, `[MM:SS]`, `verbatim_quote`) ve zorunlu `sadelestirme_notu` taşır.
-3. **Sıfır `f64` / Sıfır `unsafe` / Sıfır `unwrap`:** Parasal ve oransal hesapların tamamında `rust_decimal::Decimal`; tüm çekirdekte `#![forbid(unsafe_code)]`; `thiserror` ile tip güvenli hata yönetimi; I/O'suz saf çekirdek.
-4. **Tek Doğru Kaynak Defter & Hash Zincirli Denetim:** `cash_ledger` + `fills` tek doğru kaynaktır (`positions` türetilir); her karar ve işlem SHA-256 hash zincirli `audit_log`'a kaydedilir.
+1. **Otomatik Emir Yoktur ([ADR 0002](docs/adr/0002-llm-karar-vermez.md)):** Lot boyutları, kademeler ve risk eşikleri deterministik Rust motorundadır; her işlem manuel onay ve psikoloji kontrol listesi gerektirir.
+2. **Sıfır `f64` / Sıfır `unsafe` / Sıfır `unwrap`:** Parasal ve oransal hesapların tamamında `rust_decimal::Decimal`; çekirdekte I/O'suz saf tasarım.
+3. **Tek Doğru Kaynak Defter & Hash Zincirli Denetim:** `cash_ledger` + `fills` tek doğru kaynaktır (`positions` türetilir); her karar ve işlem SHA-256 hash zincirli `audit_log`'a kaydedilir.
+
+---
+
+## Ön Koşullar ve Hızlı Başlangıç (Temiz Klon)
+
+### Gereksinimler
+- **Rust** `1.78+` (`cargo`, Windows'ta MSVC Build Tools)
+- **Node.js** `20+` (`web/` arayüzünü derlemek için)
+- *(Opsiyonel)* **Python** `3.10+` (`pip install -r requirements.txt` — doğrulama/transkript araçları için)
+- *(Opsiyonel)* **Bun** + `.env` (bkz. `.env.example` — Asistan Masası'nda Gemini/Dexter çalıştırmak için)
+
+### 1. Web Arayüzünü Derleyin
+```bash
+cd web
+npm ci
+npm run build
+cd ..
+```
+
+### 2. Tek Binary Kokpiti Başlatın
+**Demo verisiyle denemek için:**
+```bash
+cargo run -p app -- --config config/demo.toml --seed-demo
+```
+
+**Kendi temiz kişisel portföyünüzle başlamak için:**
+```bash
+cp config/lacin.example.toml config/kisisel.toml
+cargo run -p app -- --config config/kisisel.toml --db data/kisisel.sqlite
+```
+
+Tarayıcıda **`http://127.0.0.1:3080`** adresini açın. (Çevrimdışı test için komut sonuna `--offline` ekleyebilirsiniz.)
+
+> **Yerel RAG Notu:** Telif hakları nedeniyle ham YouTube transkriptleri (`data/sources/lacin-arikan/`) repoya dahil değildir. Kendi transkript arşivinizi `tools/transkript/sync.py` ile oluşturursanız kokpit açılışta otomatik olarak `SQLite FTS5` indeksine yükler.
 
 ---
 
@@ -29,46 +63,39 @@
 
 ```text
 .
-├── Cargo.toml                           # Rust workspace (domain, rules, ledger, engine, simulator)
-├── config/
-│   ├── lacin.example.toml               # Kişisel yapılandırma şablonu ([KULLANICI_DOLDURACAK])
-│   └── demo.toml                        # Uçtan uca test için sentetik Laçin demo profili
+├── Cargo.toml                           # 10 crate'lik Rust workspace
 ├── crates/
-│   ├── domain/                          # Money(Decimal), Currency, AssetClass, Fill, CashLedger, AuditEvent, MarketClock
-│   ├── rules/                           # rules/lacin-rules-v1.yaml katı yükleyici ve doğrulayıcı
-│   ├── ledger/                          # Tek doğru kaynak defter, %3 USD enflasyonlu reel maliyet, Net Varlık, 300x FÖ
-│   ├── engine/                          # Avcı-Toplayıcı, 4-kademe satış & Sıfır Maliyet, 9-fon, BES, XAU/XAG, XPT/XAU, Eurobond, Hash Zinciri
-│   └── simulator/                       # Dolar bazlı uzun vade backtest (Lump-Sum vs Avcı-Toplayıcı + Sıfır Maliyet + XAU/XAG)
-├── rules/
-│   └── lacin-rules-v1.yaml              # 26 kanıtlı kural, 67 birebir alıntı (tek doğru kaynak)
-├── docs/
-│   ├── 00-kapsam.md                     # Yol A kişisel kapsam ve [KULLANICI_DOLDURACAK] listesi
-│   ├── api-contract.md                  # REST API, JSON DTO ve SQLite (PostgreSQL uyumlu) şeması
-│   ├── adr/0001..0004-*.md              # Mimari karar kayıtları
-│   └── playbook/00..11-*.md             # Master Playbook, 10 Sütun ve Sadeleştirme/Evrim Defteri
-├── data/
-│   ├── sources/lacin-arikan/            # 481 ham JSON transkript + catalog.json
-│   └── playbook/                        # İndeksler ve 13 kronolojik kanıt dosyası (dossiers/)
-├── kaynaklar/lacin-arikan/              # 481 okunabilir Markdown transkript + 00-liste.md
-└── tools/
-    ├── transkript/                      # sync.py + 267 terimlik sözlük
-    ├── playbook/                        # build_index.py, extract_dossiers.py, verify_rules.py, generate_playbook_docs.py
-    └── verify/                          # Bağımsız Python kuruş doğrulama & statik tarama araçları
+│   ├── domain/                          # Money(Decimal), Currency, AssetClass, Fill, CashLedger, AuditEvent
+│   ├── rules/                           # rules/lacin-rules-v1.yaml yükleyici ve doğrulayıcı
+│   ├── ledger/                          # FIFO defter, %3 USD enflasyonlu reel maliyet, 300× FÖ
+│   ├── engine/                          # Avcı-Toplayıcı, 4-kademe satış, 9-fon, BES, metal pariteleri, hash zinciri
+│   ├── simulator/                       # Lump-Sum vs Laçin Yol A tarihsel backtest
+│   ├── store/                           # SQLite WAL + sqlx migrasyonları + demo seed
+│   ├── data/                            # Canlı Yahoo Finance / Google News RSS / BIST & ABD veri adaptörü
+│   ├── rag/                             # Yerel SQLite FTS5 Türkçe transkript arama motoru
+│   ├── api/                             # Axum REST API + Laçin & Dexter Asistan Konseyi
+│   └── app/                             # Tek binary giriş noktası (rust-embed Web SPA + API)
+├── web/                                 # Vanilla TypeScript + Vite Web Kokpit (8 ekran)
+├── migrations/                          # SQLite WAL şema migrasyonları
+├── rules/lacin-rules-v1.yaml            # 26 kanıtlı kural, 67 birebir alıntı
+├── docs/                                # Kılavuz, API sözleşmesi, ADR'ler ve Master Playbook
+└── tools/                               # transkript, playbook, council ve doğrulama araçları
 ```
 
 ---
 
-## Hızlı Doğrulama Komutları
+## Doğrulama Komutları
 
-```powershell
-# 1. Playbook kural & birebir alıntı doğrulaması
-python tools/playbook/verify_rules.py
+```bash
+# 1. Web arayüzü derlemesi
+cd web && npm ci && npm run build && cd ..
 
 # 2. Rust biçimlendirme, lint ve tüm workspace testleri
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --workspace
 
-# 3. Bağımsız Python finansal matematik çapraz doğrulaması
+# 3. Statik denetim ve bağımsız Python finansal matematik çapraz doğrulaması
+python tools/verify/static_audit.py
 python tools/verify/cross_verify_math.py
 ```

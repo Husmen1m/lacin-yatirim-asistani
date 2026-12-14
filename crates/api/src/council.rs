@@ -57,8 +57,7 @@ impl CouncilConfig {
 
         let dexter_cli_dir = get_var("DEXTER_DIR")
             .map(PathBuf::from)
-            .filter(|p| p.join("src/agent/agent.ts").exists())
-            .or_else(find_local_dexter_dir);
+            .filter(|p| p.join("src/agent/agent.ts").exists() || p.join("SOUL.md").exists());
 
         let bun_bin = get_var("BUN_BIN")
             .map(PathBuf::from)
@@ -96,23 +95,6 @@ fn parse_dotenv_file(path: &std::path::Path) -> BTreeMap<String, String> {
         }
     }
     map
-}
-
-fn find_local_dexter_dir() -> Option<PathBuf> {
-    let candidates = [
-        PathBuf::from("../Laçin Test/lacin"),
-        PathBuf::from("../Laçin Test/dexter"),
-    ];
-    for c in candidates {
-        if c.join("src/agent/agent.ts").exists() && c.join("node_modules").exists() {
-            return Some(c);
-        }
-    }
-    let fallback = PathBuf::from("../Laçin Test/dexter");
-    if fallback.join("src/agent/agent.ts").exists() {
-        return Some(fallback);
-    }
-    None
 }
 
 fn find_local_bun_bin() -> Option<PathBuf> {
@@ -277,6 +259,13 @@ pub async fn handle_council_analyze(
         .fetch_stock_dossier(&state.store, raw_sym, req.market, as_of)
         .await?;
 
+    if dossier.close_usd <= Decimal::ZERO && dossier.sparkline_usd.is_empty() {
+        return Err(ApiError::not_found(format!(
+            "'{}' sembolü için güncel piyasa verisi bulunamadı. Lütfen geçerli bir BIST veya ABD hisse kodu girin.",
+            dossier.symbol
+        )));
+    }
+
     // 2. Portfolio context (held position, real cost, 1/3 balance, Avcı-Toplayıcı calculation)
     let (mut px_map, fx) = crate::load_price_map(&state.store).await?;
     let active_fx = if dossier.usd_try_rate > Decimal::ZERO {
@@ -374,8 +363,8 @@ pub async fn handle_council_analyze(
         within_one_third_tolerance: within_tol,
     };
 
-    // 3. Gather verbatim Laçin evidence from 481-video FTS5 archive
-    let lacin_evidence = collect_lacin_evidence(state, &dossier, &req.user_question).await;
+    // 3. Evaluate strictly on Laçin's rules & live stock data (no video transcript clips)
+    let lacin_evidence: Vec<RagHit> = Vec::new();
 
     // 4. Build shared ground-truth briefing (live prices, full financials, live news, portfolio context)
     let briefing = build_ground_truth_briefing(
@@ -424,46 +413,11 @@ pub async fn handle_council_analyze(
     })
 }
 
-async fn collect_lacin_evidence(
-    state: &AppState,
-    dossier: &StockDossier,
-    user_question: &str,
-) -> Vec<RagHit> {
-    let mut seen = std::collections::HashSet::new();
-    let mut hits = Vec::new();
-
-    let mut queries = vec![dossier.symbol.clone()];
-    if !user_question.trim().is_empty() {
-        queries.push(user_question.trim().to_owned());
-    }
-    if dossier.in_accumulation_zone {
-        queries.push("avcı toplayıcı toplama bölgesi".to_owned());
-    } else {
-        queries.push("kısa vade uzun vade kademeli".to_owned());
-    }
-    queries.push("dolar bazlı grafik 5 yıl".to_owned());
-
-    for q in queries {
-        if let Ok(res) = rag::search_transcripts(state.store.pool(), &q, 2).await {
-            for h in res.hits {
-                let key = format!("{}:{}", h.video_id, h.start_seconds);
-                if seen.insert(key) {
-                    hits.push(h);
-                }
-                if hits.len() >= 5 {
-                    return hits;
-                }
-            }
-        }
-    }
-    hits
-}
-
 fn build_ground_truth_briefing(
     d: &StockDossier,
     ctx: &CouncilPortfolioContext,
     user_question: &str,
-    evidence: &[RagHit],
+    _evidence: &[RagHit],
 ) -> String {
     let r1 = d
         .range_1y
@@ -509,18 +463,6 @@ fn build_ground_truth_briefing(
             .collect::<Vec<_>>()
             .join("\n")
     };
-
-    let ev_text: String = evidence
-        .iter()
-        .take(3)
-        .map(|e| {
-            format!(
-                "- [{} {}] \"{}\"",
-                e.video_id, e.timestamp, e.verbatim_quote
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
 
     format!(
         "HİSSE: {} ({}, Piyasa: {}, Veri Kaynağı: {}, Fiyat Zamanı: {:?})\n\
@@ -591,7 +533,7 @@ LAÇİN VİDEO ALINTILARI:\n{}",
         } else {
             user_question.trim()
         },
-        ev_text
+        "Video alıntısı kullanmadan yalnızca bu hissenin canlı verileri ve Laçin'in kuralları üzerinden değerlendir."
     )
 }
 
@@ -622,7 +564,7 @@ YANITINI YALNIZCA GEÇERLİ BİR JSON NESNESİ OLARAK VER (başka metin veya mar
   \"risks\": [\"2-3 somut risk\"]\n\
 }";
 
-    let mut tools = vec!["rust_26_rules".to_owned(), "fts5_481_videos".to_owned()];
+    let mut tools = vec!["rust_26_rules".to_owned()];
     if dossier.source == "yahoo-live" {
         tools.push("yahoo_live_5y_usd".to_owned());
     }
@@ -636,7 +578,8 @@ YANITINI YALNIZCA GEÇERLİ BİR JSON NESNESİ OLARAK VER (başka metin veya mar
         if let Some(parsed) = parse_llm_advisor_json(&raw) {
             return AdvisorOpinion {
                 advisor_name: "Laçin Asistanı".to_owned(),
-                role_subtitle: "Yol A Döngü, Dolar Bazlı Teknik & 481 Video Kanıtı".to_owned(),
+                role_subtitle: "Laçin Yol A Kriterleri · Dolar Bazlı Döngü & Kademeli Strateji"
+                    .to_owned(),
                 provider,
                 tools_used: tools,
                 stance_short_term: parsed.stance_short_term,
@@ -735,6 +678,7 @@ async fn run_real_local_dexter_opinion(
     }
 
     let mut cmd = tokio::process::Command::new(&state.council.bun_bin);
+    cmd.kill_on_drop(true);
     cmd.arg("run")
         .arg(&script)
         .env("DEXTER_DIR", dexter_dir)
@@ -898,9 +842,15 @@ async fn call_council_llm(
 
     for model_name in candidate_models {
         let gemini_url = format!(
-            "https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            "https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
         );
-        let Ok(resp) = client.post(&gemini_url).json(&gemini_body).send().await else {
+        let Ok(resp) = client
+            .post(&gemini_url)
+            .header("x-goog-api-key", api_key)
+            .json(&gemini_body)
+            .send()
+            .await
+        else {
             continue;
         };
         if !resp.status().is_success() {
@@ -1083,22 +1033,35 @@ fn build_consensus(
 ) -> CouncilConsensus {
     let diff_long =
         (stance_rank(&lacin.stance_long_term) - stance_rank(&dexter.stance_long_term)).abs();
-    let (alignment, alignment_label) = if lacin.stance_long_term == dexter.stance_long_term {
-        (
-            "TAM_UZLASI".to_owned(),
-            "TAM UZLAŞI (İki Analist Aynı Yönde)".to_owned(),
-        )
-    } else if diff_long <= 1 {
-        (
-            "KISMI_UZLASI".to_owned(),
-            "KISMİ UZLAŞI (Yakın Görüş, Temkinli Adım)".to_owned(),
-        )
-    } else {
-        (
-            "GORUS_AYRILIGI".to_owned(),
-            "GÖRÜŞ AYRILIĞI (Ek İnceleme Önerilir)".to_owned(),
-        )
-    };
+    let (alignment, alignment_label) =
+        if lacin.stance_long_term == "UZAK_DUR" && dexter.stance_long_term == "UZAK_DUR" {
+            (
+                "UZAK_DUR".to_owned(),
+                "UZAK DUR (İki Analist de Alım Önermiyor)".to_owned(),
+            )
+        } else if (lacin.stance_long_term == "UZAK_DUR" || dexter.stance_long_term == "UZAK_DUR")
+            && diff_long <= 1
+        {
+            (
+                "UZAK_DUR".to_owned(),
+                "TEMKİNLİ / UZAK DUR (Alım Önerilmiyor)".to_owned(),
+            )
+        } else if lacin.stance_long_term == dexter.stance_long_term {
+            (
+                "TAM_UZLASI".to_owned(),
+                "TAM UZLAŞI (İki Analist Aynı Yönde)".to_owned(),
+            )
+        } else if diff_long <= 1 {
+            (
+                "KISMI_UZLASI".to_owned(),
+                "KISMİ UZLAŞI (Yakın Görüş, Temkinli Adım)".to_owned(),
+            )
+        } else {
+            (
+                "GORUS_AYRILIGI".to_owned(),
+                "GÖRÜŞ AYRILIĞI (Ek İnceleme Önerilir)".to_owned(),
+            )
+        };
 
     let mut agreements = Vec::new();
     let mut disagreements = Vec::new();
@@ -1170,13 +1133,21 @@ fn build_consensus(
         )
     };
 
-    let suggested_action_plan = if lacin.stance_long_term == "KADEMELI_TOPLA"
+    let mult_str = ctx
+        .hunter_lot_multiplier
+        .map(|m| format!("{m}x"))
+        .unwrap_or_else(|| "1x".to_owned());
+
+    let suggested_action_plan = if alignment == "UZAK_DUR" {
+        "İki analist de mevcut koşullarda alım önermiyor. Aşırı değerleme veya risk sinyalleri nedeniyle beklemek daha güvenli."
+            .to_owned()
+    } else if lacin.stance_long_term == "KADEMELI_TOPLA"
         && dexter.stance_long_term == "KADEMELI_TOPLA"
     {
         match ctx.hunter_suggested_qty {
             Some(q) if q > Decimal::ZERO => format!(
-                "İki analist de uzun vade kademeli toplamada uzlaştı. Avcı-Toplayıcı motoru {} adet (çarpan {:?}x) öneriyor. İsterseniz aşağıdan tek tıkla Onay Kutusuna teklif oluşturabilirsiniz.",
-                q, ctx.hunter_lot_multiplier
+                "İki analist de uzun vade kademeli toplamada uzlaştı. Avcı-Toplayıcı motoru {} adet (çarpan {}) öneriyor. İsterseniz aşağıdan tek tıkla Onay Kutusuna teklif oluşturabilirsiniz.",
+                q, mult_str
             ),
             _ => "İki analist de uzun vade kademeli toplamada uzlaştı. Bütçenizin küçük bir kademesiyle Onay Kutusuna teklif oluşturabilirsiniz.".to_owned(),
         }
@@ -1208,6 +1179,28 @@ pub async fn handle_dexter_deep(
     if symbol.is_empty() {
         return Err(ApiError::validation("Sembol boş olamaz."));
     }
+    let _ = Symbol::new(symbol.trim_end_matches(".IS"))?;
+
+    if state.council.offline_mode {
+        return Ok(DexterDeepResponse {
+            ok: false,
+            symbol,
+            provider: "local-dexter-offline".to_owned(),
+            elapsed_ms: 0,
+            tools_used: Vec::new(),
+            report_markdown: String::new(),
+            error: Some(
+                "Çevrimdışı (--offline) modda yerel Dexter web araması devre dışıdır.".to_owned(),
+            ),
+        });
+    }
+
+    let safe_model_profile = match req.model_profile.trim() {
+        "pro" => "pro",
+        "dexter-proxy" => "dexter-proxy",
+        _ => "auto",
+    };
+
     let Some(ref dexter_dir) = state.council.dexter_cli_dir else {
         return Ok(DexterDeepResponse {
             ok: false,
@@ -1236,15 +1229,39 @@ pub async fn handle_dexter_deep(
         MarketKind::Us => "US",
     };
 
+    let briefing = match state
+        .market
+        .fetch_stock_dossier(&state.store, &symbol, req.market, Utc::now().date_naive())
+        .await
+    {
+        Ok(d) => format!(
+            "Sembol: {} ({}) | Fiyat: ${} ({} {}) | 5Y Zirve Uzaklığı: {:?}% | F/K: {:?} | İleri F/K: {:?} | PD/DD: {:?} | FD/FAVÖK: {:?} | FCF: ${:?}",
+            d.symbol,
+            d.market,
+            d.close_usd,
+            d.close_native,
+            d.native_currency,
+            d.range_5y.as_ref().map(|r| r.distance_from_peak_pct),
+            d.fundamentals.trailing_pe,
+            d.fundamentals.forward_pe,
+            d.fundamentals.price_to_book,
+            d.fundamentals.ev_to_ebitda,
+            d.fundamentals.free_cash_flow_usd
+        ),
+        Err(_) => String::new(),
+    };
+
     let started = Instant::now();
     let mut cmd = tokio::process::Command::new(&state.council.bun_bin);
+    cmd.kill_on_drop(true);
     cmd.arg("run")
         .arg(&script)
         .env("DEXTER_DIR", dexter_dir)
         .env("COUNCIL_SYMBOL", &symbol)
         .env("COUNCIL_MARKET", market_str)
         .env("COUNCIL_QUESTION", req.user_question.trim())
-        .env("DEXTER_DEEP_MODEL", req.model_profile.trim())
+        .env("COUNCIL_BRIEFING", &briefing)
+        .env("DEXTER_DEEP_MODEL", safe_model_profile)
         .env("DEXTER_PROXY_URL", &state.council.dexter_proxy_url)
         .env("OPENAI_MODEL", &state.council.dexter_proxy_model);
 

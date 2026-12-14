@@ -1424,7 +1424,7 @@ async fn create_bes_rebalance(
     }
     let row = state
         .store
-        .insert_bes_rebalance(
+        .insert_bes_rebalance_with_limit(
             NewBesRebalance {
                 account_name: req.account_name,
                 calendar_year: year,
@@ -1432,6 +1432,7 @@ async fn create_bes_rebalance(
                 to_allocation: req.to_allocation,
                 note: req.note,
             },
+            Some(gov.max_rebalances_per_year),
             "user",
         )
         .await?;

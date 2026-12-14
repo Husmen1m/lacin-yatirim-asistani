@@ -575,10 +575,13 @@ pub fn allocate_monthly_funds(
     let max_w = catalog.param_decimal("R-07-01", "max_weight_per_fund")?;
 
     let n = Decimal::from(funds.len() as u64);
-    let mean_ret = funds
-        .iter()
-        .map(|f| f.monthly_return)
-        .sum::<Decimal>()
+    let mut ret_sum = Decimal::ZERO;
+    for f in funds {
+        ret_sum = ret_sum
+            .checked_add(f.monthly_return)
+            .ok_or(EngineError::ArithmeticOverflow)?;
+    }
+    let mean_ret = ret_sum
         .checked_div(n)
         .ok_or(EngineError::ArithmeticOverflow)?;
 
@@ -590,13 +593,29 @@ pub fn allocate_monthly_funds(
     let sensitivity = Decimal::new(15, 1);
     let mut raw_weights: Vec<Decimal> = Vec::with_capacity(funds.len());
     for f in funds {
-        let delta = mean_ret - f.monthly_return; // positive when fund fell more than average
-        let factor = (Decimal::ONE + delta * sensitivity).max(Decimal::new(10, 2));
-        let w = (base_w * factor).clamp(min_w, max_w);
+        let delta = mean_ret
+            .checked_sub(f.monthly_return)
+            .ok_or(EngineError::ArithmeticOverflow)?;
+        let scaled = delta
+            .checked_mul(sensitivity)
+            .ok_or(EngineError::ArithmeticOverflow)?;
+        let factor = Decimal::ONE
+            .checked_add(scaled)
+            .ok_or(EngineError::ArithmeticOverflow)?
+            .max(Decimal::new(10, 2));
+        let w = base_w
+            .checked_mul(factor)
+            .ok_or(EngineError::ArithmeticOverflow)?
+            .clamp(min_w, max_w);
         raw_weights.push(w);
     }
 
-    let sum_w: Decimal = raw_weights.iter().copied().sum();
+    let mut sum_w = Decimal::ZERO;
+    for w in &raw_weights {
+        sum_w = sum_w
+            .checked_add(*w)
+            .ok_or(EngineError::ArithmeticOverflow)?;
+    }
     let mut norm_weights: Vec<Decimal> = Vec::with_capacity(funds.len());
     for w in raw_weights {
         norm_weights.push(
@@ -606,14 +625,25 @@ pub fn allocate_monthly_funds(
     }
 
     let budget_cents = monthly_budget_usd.round_dp(2);
-    let mut amounts: Vec<Decimal> = norm_weights
-        .iter()
-        .map(|w| (budget_cents * *w).round_dp(2))
-        .collect();
+    let mut amounts: Vec<Decimal> = Vec::with_capacity(norm_weights.len());
+    for w in &norm_weights {
+        let amt = budget_cents
+            .checked_mul(*w)
+            .ok_or(EngineError::ArithmeticOverflow)?
+            .round_dp(2);
+        amounts.push(amt);
+    }
 
     // Deterministic cent reconciliation: apply any rounding remainder to the lowest-return fund.
-    let allocated_sum: Decimal = amounts.iter().copied().sum();
-    let diff = budget_cents - allocated_sum;
+    let mut allocated_sum = Decimal::ZERO;
+    for a in &amounts {
+        allocated_sum = allocated_sum
+            .checked_add(*a)
+            .ok_or(EngineError::ArithmeticOverflow)?;
+    }
+    let diff = budget_cents
+        .checked_sub(allocated_sum)
+        .ok_or(EngineError::ArithmeticOverflow)?;
     if !diff.is_zero() {
         let mut worst_idx = 0_usize;
         for (idx, f) in funds.iter().enumerate().skip(1) {

@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import yaml
 
-ROOT = Path(r"c:\Users\husey\Desktop\Ai_Projeler\Laçin yol haritası")
+ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "docs" / "playbook"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 

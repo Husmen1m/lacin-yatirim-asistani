@@ -2,7 +2,7 @@
 /**
  * Real Local Dexter Research Runner for Laçin Yol A Web Kokpit.
  * Loads Dexter's authentic SOUL.md and executes Dexter's real read-only research tools
- * (web_search from Laçin Test/lacin) plus dexter-proxy / Gemini 3.8 Flash with Google Search Grounding.
+ * (web_search) plus dexter-proxy / Gemini (gemini-3-flash-preview with thinkingBudget: 4096).
  */
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -46,17 +46,20 @@ function tryParseStructured(text) {
 
 function loadDexterSoul() {
   const candidates = [
-    path.join(dexterDir, 'SOUL.md'),
     path.resolve(dexterDir, '..', 'dexter', 'SOUL.md'),
+    path.join(dexterDir, 'SOUL.md'),
   ];
   for (const p of candidates) {
     if (p && fs.existsSync(p)) {
       try {
-        return fs.readFileSync(p, 'utf8');
+        const content = fs.readFileSync(p, 'utf8');
+        if (!/laçin|lacin/i.test(content)) {
+          return content;
+        }
       } catch (_) {}
     }
   }
-  return 'You are Dexter, an independent deep financial research agent grounded in Warren Buffett and Charlie Munger principles.';
+  return 'You are Dexter, an independent deep fundamental financial research agent grounded in Warren Buffett and Charlie Munger principles (economic moat, balance sheet strength, free cash flow, intrinsic value, margin of safety, and risk inversion). Always identify yourself strictly as Dexter.';
 }
 
 async function runDexterWebSearch(query) {
@@ -125,7 +128,7 @@ async function callProxyOrGemini(systemPrompt, userPrompt) {
   let lastErr = 'Gemini API yanıt vermedi';
   for (const m of models) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${geminiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`;
       const body = {
         system_instruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
@@ -137,7 +140,10 @@ async function callProxyOrGemini(systemPrompt, userPrompt) {
       };
       const resp = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': geminiKey,
+        },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(30000),
       });

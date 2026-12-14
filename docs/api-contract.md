@@ -206,3 +206,22 @@ Tüm cevaplar `Content-Type: application/json; charset=utf-8` döner. Hata forma
   "decision_note": "Hedef bandın %20 altında, kademeli alım planına uygun."
 }
 ```
+
+
+---
+
+## 3. Uygulanan Ek Uç Noktalar (Web Kokpit & Asistan Konseyi)
+
+Temel sözleşmeye ek olarak tek-binary Web Kokpit tarafından sunulan `/api/v1/*` uç noktaları:
+
+| Yöntem & Yol | Açıklama |
+| :--- | :--- |
+| `GET /api/v1/market/pulse` | Canlı `USD/TRY`, `BIST 100`, `S&P 500`, `XAU/XAG/XPT` ve Gram Altın (₺) |
+| `GET /api/v1/market/radar` | Dolar bazlı 1Y/5Y/All zirve-dip, EMA 25/50/100/200, KAMA ve Toplama Bölgesi |
+| `POST /api/v1/market/refresh` | İzleme listesi için canlı piyasa yenilemesi (veya önbellek/safe-halt) |
+| `GET /api/v1/market/metals` | Canlı `XAU/XAG` (R-08-01) ve `XPT/XAU` (R-08-02) parite bölgeleri |
+| `GET/POST /api/v1/watchlists`, `DELETE /api/v1/watchlists/{symbol}` | Kişisel izleme listesi yönetimi |
+| `POST /api/v1/engine/hunter-preview`, `POST /api/v1/engine/staged-sell-preview` | Avcı-Toplayıcı ve 4-kademeli Sıfır Maliyet önizlemeleri |
+| `GET /api/v1/bes/status`, `POST /api/v1/bes/rebalance` | BES 3/yıl değişiklik yönetişimi (R-07-02) |
+| `GET /api/v1/rag/search`, `GET /api/v1/rag/status` | Yerel SQLite FTS5 sıfır-uydurmalı transkript araması |
+| `POST /api/v1/council/analyze`, `dexter-deep`, `decide` | Laçin + Dexter paralel hisse değerlendirme konseyi ve manuel karar kaydı |

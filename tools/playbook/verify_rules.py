@@ -15,7 +15,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(r"c:\Users\husey\Desktop\Ai_Projeler\Laçin yol haritası")
+ROOT = Path(__file__).resolve().parents[2]
 SRC_DIR = ROOT / "data" / "sources" / "lacin-arikan"
 RULES_PATH = ROOT / "rules" / "lacin-rules-v1.yaml"
 

@@ -170,7 +170,7 @@ export async function renderLedgerScreen(
           </div>
           <div class="field">
             <label for="cash-amount">Tutar</label>
-            <span class="hint">Çekim için eksi (-) girin</span>
+            <span class="hint">Çekim tutarı otomatik eksi (-) işlenir</span>
             <input id="cash-amount" name="amount" type="text" inputmode="decimal" required pattern="^-?[0-9]+(\\.[0-9]+)?$" placeholder="500.00" data-error="err-cash-amount" />
             <div id="err-cash-amount" class="error-msg"><span role="img" aria-label="Hata">⚠</span> Geçerli sayısal tutar girin.</div>
           </div>

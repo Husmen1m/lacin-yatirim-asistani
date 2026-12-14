@@ -1,6 +1,12 @@
 # Secrets
 .env
 .env.*
+!.env.example
+
+# Personal configs
+config/lacin.toml
+config/kisisel.toml
+config/*.local.toml
 
 # Rust build artifacts
 /target/

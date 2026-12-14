@@ -148,6 +148,16 @@ pub fn run_backtest(
             cfg.initial_equity_capital_usd,
         ));
     }
+    if cfg.initial_gold_grams < Decimal::ZERO
+        || cfg.commission_rate < Decimal::ZERO
+        || cfg.bsmv_rate_on_commission < Decimal::ZERO
+        || cfg.parity_spread_rate < Decimal::ZERO
+        || cfg.parity_spread_rate >= Decimal::ONE
+    {
+        return Err(SimulatorError::InvalidInitialCapital(
+            cfg.initial_equity_capital_usd,
+        ));
+    }
 
     let start_date = series[0].date;
     let end_date = series[series.len() - 1].date;
@@ -184,19 +194,34 @@ pub fn run_backtest(
         note: "Lump sum initial cash".to_owned(),
     })?;
 
-    let all_in_rate =
-        Decimal::ONE + cfg.commission_rate + cfg.commission_rate * cfg.bsmv_rate_on_commission;
+    let comm_bsmv = cfg
+        .commission_rate
+        .checked_mul(cfg.bsmv_rate_on_commission)
+        .ok_or(SimulatorError::ArithmeticOverflow)?;
+    let all_in_rate = Decimal::ONE
+        .checked_add(cfg.commission_rate)
+        .and_then(|v| v.checked_add(comm_bsmv))
+        .ok_or(SimulatorError::ArithmeticOverflow)?;
+    let unit_with_fee = series[0]
+        .equity_usd
+        .checked_mul(all_in_rate)
+        .ok_or(SimulatorError::ArithmeticOverflow)?;
     let ls_qty_raw = cfg
         .initial_equity_capital_usd
-        .checked_div(series[0].equity_usd * all_in_rate)
+        .checked_div(unit_with_fee)
         .ok_or(SimulatorError::ArithmeticOverflow)?
         .floor();
     let mut ls_total_fees = Decimal::ZERO;
     if ls_qty_raw > Decimal::ZERO {
-        let notional = ls_qty_raw * series[0].equity_usd;
+        let notional = ls_qty_raw
+            .checked_mul(series[0].equity_usd)
+            .ok_or(SimulatorError::ArithmeticOverflow)?;
         let (fee, bsmv) =
             compute_fee_and_bsmv(notional, cfg.commission_rate, cfg.bsmv_rate_on_commission)?;
-        ls_total_fees += fee + bsmv;
+        ls_total_fees = ls_total_fees
+            .checked_add(fee)
+            .and_then(|v| v.checked_add(bsmv))
+            .ok_or(SimulatorError::ArithmeticOverflow)?;
         ls_ledger.record_fill_with_settlement(
             Fill {
                 fill_id: "ls-buy-0".to_owned(),
@@ -230,9 +255,17 @@ pub fn run_backtest(
             .get(&CashBucket::BrokerCash)
             .copied()
             .unwrap_or(Decimal::ZERO);
-        let equity_val = ls_qty_raw * pt.equity_usd;
-        let gold_val = cfg.initial_gold_grams * pt.xau_usd;
-        let total = cash + equity_val + gold_val;
+        let equity_val = ls_qty_raw
+            .checked_mul(pt.equity_usd)
+            .ok_or(SimulatorError::ArithmeticOverflow)?;
+        let gold_val = cfg
+            .initial_gold_grams
+            .checked_mul(pt.xau_usd)
+            .ok_or(SimulatorError::ArithmeticOverflow)?;
+        let total = cash
+            .checked_add(equity_val)
+            .and_then(|v| v.checked_add(gold_val))
+            .ok_or(SimulatorError::ArithmeticOverflow)?;
         update_drawdown(total, &mut ls_peak, &mut ls_max_dd)?;
         ls_final_usd = total;
     }
@@ -457,8 +490,18 @@ pub fn run_backtest(
         if post_positions.iter().any(|p| p.is_zero_cost) {
             zero_cost_achieved = true;
         }
-        let metals_val = gold_grams * pt.xau_usd + silver_grams * pt.xag_usd;
-        let total = cash + eq_val + metals_val;
+        let metals_val = gold_grams
+            .checked_mul(pt.xau_usd)
+            .and_then(|g| {
+                silver_grams
+                    .checked_mul(pt.xag_usd)
+                    .and_then(|s| g.checked_add(s))
+            })
+            .ok_or(SimulatorError::ArithmeticOverflow)?;
+        let total = cash
+            .checked_add(eq_val)
+            .and_then(|v| v.checked_add(metals_val))
+            .ok_or(SimulatorError::ArithmeticOverflow)?;
         update_drawdown(total, &mut la_peak, &mut la_max_dd)?;
         la_final_usd = total;
     }

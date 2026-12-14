@@ -17,7 +17,7 @@ from pathlib import Path
 
 getcontext().prec = 28
 
-ROOT = Path(r"c:\Users\husey\Desktop\Ai_Projeler\Laçin yol haritası")
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def inf_factor(rate: Decimal, d0: dt.date, d1: dt.date) -> Decimal:

@@ -3,7 +3,7 @@
 # Tüm parasal ve oransal alanlar hassasiyet için ondalık string olarak tutulur.
 
 [profile]
-name = "[KULLANICI_DOLDURACAK]"           # Örn. "Hüseyin — Uzun Vade Portföyü"
+name = "[KULLANICI_DOLDURACAK]"           # Örn. "Kişisel — Uzun Vade Portföyü"
 base_currency = "USD"
 horizon_years = 5                         # R-01-01 varsayılan: 5 (uzun vizyon: 10)
 allow_leverage = false                    # R-01-03 kesin sabit: false

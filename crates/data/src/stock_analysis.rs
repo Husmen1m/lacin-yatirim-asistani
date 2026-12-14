@@ -413,6 +413,7 @@ impl MarketDataService {
                     {
                         merge_fundamentals(&mut live_meta_fundamentals, enriched);
                     }
+                    let _ = store.delete_demo_bars_for_symbol(&base_symbol).await;
                     let _ = store.upsert_market_bars_batch(&fetched_bars).await;
                     (fetched_bars, "yahoo-live".to_owned(), nat_curr, nat_close)
                 }
@@ -675,7 +676,13 @@ impl MarketDataService {
 
         let now = Utc::now();
         let mut bars = Vec::with_capacity(timestamps.len());
-        let mut last_fx = fallback_fx;
+        let earliest_fx = fx_by_week
+            .values()
+            .next()
+            .copied()
+            .filter(|d| *d > Decimal::ZERO)
+            .unwrap_or(fallback_fx);
+        let mut last_fx = earliest_fx;
         let mut last_native_close = Decimal::ZERO;
 
         for (idx, ts_val) in timestamps.iter().enumerate() {
@@ -851,11 +858,17 @@ impl MarketDataService {
             return None;
         }
 
-        let url = format!(
-            "https://query2.finance.yahoo.com/v10/finance/quoteSummary/{yahoo_ticker}?modules=assetProfile,summaryDetail,defaultKeyStatistics,financialData&crumb={crumb}"
-        );
         let resp = client
-            .get(&url)
+            .get(format!(
+                "https://query2.finance.yahoo.com/v10/finance/quoteSummary/{yahoo_ticker}"
+            ))
+            .query(&[
+                (
+                    "modules",
+                    "assetProfile,summaryDetail,defaultKeyStatistics,financialData",
+                ),
+                ("crumb", crumb.as_str()),
+            ])
             .header(reqwest::header::COOKIE, &cookie_header)
             .send()
             .await
@@ -870,7 +883,12 @@ impl MarketDataService {
         let stats = res.get("defaultKeyStatistics");
         let fin = res.get("financialData");
 
-        let to_usd = |raw: Option<Decimal>| {
+        let fin_currency = fin
+            .and_then(|f| f.get("financialCurrency"))
+            .and_then(parse_json_string);
+        let reports_in_usd = fin_currency.as_deref() == Some("USD");
+
+        let market_cap_to_usd = |raw: Option<Decimal>| {
             raw.map(|v| {
                 if market == "BIST" && usd_try > Decimal::ZERO {
                     (v / usd_try).round_dp(0)
@@ -879,7 +897,45 @@ impl MarketDataService {
                 }
             })
         };
+        let fcf_to_usd = |raw: Option<Decimal>| {
+            raw.map(|v| {
+                if market == "BIST" && !reports_in_usd && usd_try > Decimal::ZERO {
+                    (v / usd_try).round_dp(0)
+                } else {
+                    v.round_dp(0)
+                }
+            })
+        };
         let to_pct = |v: Option<Decimal>| v.map(|d| (d * Decimal::from(100)).round_dp(2));
+
+        let raw_pb = stats
+            .and_then(|s| s.get("priceToBook"))
+            .and_then(parse_json_decimal)
+            .map(|d| {
+                if market == "BIST"
+                    && reports_in_usd
+                    && usd_try > Decimal::from(5)
+                    && d > Decimal::from(5)
+                {
+                    (d / usd_try).round_dp(2)
+                } else {
+                    d.round_dp(2)
+                }
+            });
+        let raw_ev_ebitda = stats
+            .and_then(|s| s.get("enterpriseToEbitda"))
+            .and_then(parse_json_decimal)
+            .map(|d| {
+                if market == "BIST"
+                    && reports_in_usd
+                    && usd_try > Decimal::from(5)
+                    && d > Decimal::from(25)
+                {
+                    (d / usd_try).round_dp(2)
+                } else {
+                    d.round_dp(2)
+                }
+            });
 
         let analyst_count = fin
             .and_then(|f| f.get("numberOfAnalystOpinions"))
@@ -889,14 +945,14 @@ impl MarketDataService {
         Some(FundamentalSnapshot {
             company_name: None,
             exchange: None,
-            currency: None,
+            currency: fin_currency,
             sector: profile
                 .and_then(|p| p.get("sector"))
                 .and_then(parse_json_string),
             industry: profile
                 .and_then(|p| p.get("industry"))
                 .and_then(parse_json_string),
-            market_cap_usd: to_usd(
+            market_cap_usd: market_cap_to_usd(
                 summary
                     .and_then(|s| s.get("marketCap"))
                     .and_then(parse_json_decimal),
@@ -909,14 +965,8 @@ impl MarketDataService {
                 .and_then(|s| s.get("forwardPE"))
                 .and_then(parse_json_decimal)
                 .map(|d| d.round_dp(2)),
-            price_to_book: stats
-                .and_then(|s| s.get("priceToBook"))
-                .and_then(parse_json_decimal)
-                .map(|d| d.round_dp(2)),
-            ev_to_ebitda: stats
-                .and_then(|s| s.get("enterpriseToEbitda"))
-                .and_then(parse_json_decimal)
-                .map(|d| d.round_dp(2)),
+            price_to_book: raw_pb,
+            ev_to_ebitda: raw_ev_ebitda,
             dividend_yield_pct: to_pct(
                 summary
                     .and_then(|s| s.get("dividendYield"))
@@ -946,7 +996,7 @@ impl MarketDataService {
                 fin.and_then(|f| f.get("earningsGrowth"))
                     .and_then(parse_json_decimal),
             ),
-            free_cash_flow_usd: to_usd(
+            free_cash_flow_usd: fcf_to_usd(
                 fin.and_then(|f| f.get("freeCashflow"))
                     .and_then(parse_json_decimal),
             ),
